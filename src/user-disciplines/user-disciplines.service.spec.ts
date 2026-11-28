@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   NotFoundException,
@@ -27,6 +28,7 @@ const assignment = {
   userId: 'user-1',
   disciplineId: 'disc-1',
   isMain: true,
+  locked: true,
   createdAt: new Date('2026-01-02T00:00:00.000Z'),
   updatedAt: new Date('2026-01-02T00:00:00.000Z'),
   discipline,
@@ -124,7 +126,7 @@ describe('UserDisciplinesService', () => {
   });
 
   describe('assign', () => {
-    it('assigns the first discipline as main', async () => {
+    it('assigns the first discipline as main and locked', async () => {
       userFindUnique.mockResolvedValue(user);
       disciplineFindUnique.mockResolvedValue(discipline);
       findUnique.mockResolvedValue(null);
@@ -142,18 +144,23 @@ describe('UserDisciplinesService', () => {
           userId: 'user-1',
           disciplineId: 'disc-1',
           isMain: true,
+          locked: true,
         },
         include: { discipline: true },
       });
       expect(result).toEqual(assignment);
     });
 
-    it('assigns a later discipline as non-main', async () => {
+    it('assigns a later discipline as non-main and locked', async () => {
       userFindUnique.mockResolvedValue(user);
       disciplineFindUnique.mockResolvedValue(discipline);
       findUnique.mockResolvedValue(null);
       count.mockResolvedValue(1);
-      create.mockResolvedValue({ ...assignment, isMain: false, id: 'ud-2' });
+      create.mockResolvedValue({
+        ...assignment,
+        isMain: false,
+        id: 'ud-2',
+      });
 
       await service.assign(
         'user-1',
@@ -166,6 +173,7 @@ describe('UserDisciplinesService', () => {
           userId: 'user-1',
           disciplineId: 'disc-1',
           isMain: false,
+          locked: true,
         },
         include: { discipline: true },
       });
@@ -209,7 +217,7 @@ describe('UserDisciplinesService', () => {
     });
   });
 
-  describe('setMain', () => {
+  describe('update', () => {
     it('clears the previous main and marks the target', async () => {
       userFindUnique.mockResolvedValue(user);
       disciplineFindUnique.mockResolvedValue({ ...discipline, id: 'disc-2' });
@@ -226,10 +234,12 @@ describe('UserDisciplinesService', () => {
         isMain: true,
       });
 
-      const result = await service.setMain('user-1', 'disc-2', {
-        id: 'super-1',
-        role: Role.SUPER,
-      });
+      const result = await service.update(
+        'user-1',
+        'disc-2',
+        { isMain: true },
+        { id: 'super-1', role: Role.SUPER },
+      );
 
       expect(updateMany).toHaveBeenCalledWith({
         where: { userId: 'user-1', isMain: true },
@@ -249,13 +259,97 @@ describe('UserDisciplinesService', () => {
       findUnique.mockResolvedValue(assignment);
       findUniqueOrThrow.mockResolvedValue(assignment);
 
-      const result = await service.setMain('user-1', 'disc-1', {
-        id: 'super-1',
-        role: Role.SUPER,
-      });
+      const result = await service.update(
+        'user-1',
+        'disc-1',
+        { isMain: true },
+        { id: 'super-1', role: Role.SUPER },
+      );
 
       expect(updateMany).not.toHaveBeenCalled();
       expect(result).toEqual(assignment);
+    });
+
+    it('unlocks an assignment', async () => {
+      userFindUnique.mockResolvedValue(user);
+      disciplineFindUnique.mockResolvedValue(discipline);
+      findUnique.mockResolvedValue(assignment);
+      update.mockResolvedValue({ ...assignment, locked: false });
+
+      const result = await service.update(
+        'user-1',
+        'disc-1',
+        { locked: false },
+        { id: 'super-1', role: Role.SUPER },
+      );
+
+      expect(update).toHaveBeenCalledWith({
+        where: { id: 'ud-1' },
+        data: { locked: false },
+        include: { discipline: true },
+      });
+      expect(result.locked).toBe(false);
+    });
+
+    it('locks an assignment', async () => {
+      userFindUnique.mockResolvedValue(user);
+      disciplineFindUnique.mockResolvedValue(discipline);
+      findUnique.mockResolvedValue({ ...assignment, locked: false });
+      update.mockResolvedValue(assignment);
+
+      await service.update(
+        'user-1',
+        'disc-1',
+        { locked: true },
+        { id: 'manager-1', role: Role.MANAGER },
+      );
+
+      expect(update).toHaveBeenCalledWith({
+        where: { id: 'ud-1' },
+        data: { locked: true },
+        include: { discipline: true },
+      });
+    });
+
+    it('sets main and locked in one request', async () => {
+      userFindUnique.mockResolvedValue(user);
+      disciplineFindUnique.mockResolvedValue({ ...discipline, id: 'disc-2' });
+      findUnique.mockResolvedValue({
+        ...assignment,
+        id: 'ud-2',
+        disciplineId: 'disc-2',
+        isMain: false,
+        locked: true,
+      });
+      update.mockResolvedValue({
+        ...assignment,
+        id: 'ud-2',
+        disciplineId: 'disc-2',
+        isMain: true,
+        locked: false,
+      });
+
+      await service.update(
+        'user-1',
+        'disc-2',
+        { isMain: true, locked: false },
+        { id: 'super-1', role: Role.SUPER },
+      );
+
+      expect(update).toHaveBeenCalledWith({
+        where: { id: 'ud-2' },
+        data: { isMain: true, locked: false },
+        include: { discipline: true },
+      });
+    });
+
+    it('rejects an empty update body', async () => {
+      await expect(
+        service.update('user-1', 'disc-1', {}, {
+          id: 'super-1',
+          role: Role.SUPER,
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it('throws NotFoundException when assignment is missing', async () => {
@@ -264,11 +358,24 @@ describe('UserDisciplinesService', () => {
       findUnique.mockResolvedValue(null);
 
       await expect(
-        service.setMain('user-1', 'disc-1', {
-          id: 'super-1',
-          role: Role.SUPER,
-        }),
+        service.update(
+          'user-1',
+          'disc-1',
+          { locked: false },
+          { id: 'super-1', role: Role.SUPER },
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('forbids USER from updating', async () => {
+      await expect(
+        service.update(
+          'user-1',
+          'disc-1',
+          { locked: false },
+          { id: 'user-1', role: Role.USER },
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
     });
   });
 

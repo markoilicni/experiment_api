@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -7,6 +8,7 @@ import {
 import { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AssignDisciplineDto } from './dto/assign-discipline.dto.js';
+import { UpdateUserDisciplineDto } from './dto/update-user-discipline.dto.js';
 
 type Caller = { id: string; role: Role };
 
@@ -55,13 +57,24 @@ export class UserDisciplinesService {
         userId,
         disciplineId: dto.disciplineId,
         isMain: assignmentCount === 0,
+        locked: true,
       },
       include: assignmentInclude,
     });
   }
 
-  async setMain(userId: string, disciplineId: string, caller: Caller) {
+  async update(
+    userId: string,
+    disciplineId: string,
+    dto: UpdateUserDisciplineDto,
+    caller: Caller,
+  ) {
     this.assertCanWrite(caller);
+
+    if (dto.isMain === undefined && dto.locked === undefined) {
+      throw new BadRequestException('Provide isMain and/or locked');
+    }
+
     await this.ensureUserExists(userId);
     await this.ensureDisciplineExists(disciplineId);
 
@@ -76,23 +89,34 @@ export class UserDisciplinesService {
       );
     }
 
-    if (assignment.isMain) {
+    if (dto.isMain === true && !assignment.isMain) {
+      return this.prisma.$transaction(async (tx) => {
+        await tx.userDiscipline.updateMany({
+          where: { userId, isMain: true },
+          data: { isMain: false },
+        });
+        return tx.userDiscipline.update({
+          where: { id: assignment.id },
+          data: {
+            isMain: true,
+            ...(dto.locked !== undefined ? { locked: dto.locked } : {}),
+          },
+          include: assignmentInclude,
+        });
+      });
+    }
+
+    if (dto.locked === undefined && dto.isMain === true) {
       return this.prisma.userDiscipline.findUniqueOrThrow({
         where: { id: assignment.id },
         include: assignmentInclude,
       });
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      await tx.userDiscipline.updateMany({
-        where: { userId, isMain: true },
-        data: { isMain: false },
-      });
-      return tx.userDiscipline.update({
-        where: { id: assignment.id },
-        data: { isMain: true },
-        include: assignmentInclude,
-      });
+    return this.prisma.userDiscipline.update({
+      where: { id: assignment.id },
+      data: { locked: dto.locked },
+      include: assignmentInclude,
     });
   }
 
