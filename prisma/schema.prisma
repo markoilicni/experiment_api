@@ -52,6 +52,7 @@ model UserDiscipline {
   userId       String
   disciplineId String
   isMain       Boolean    @default(false)
+  locked       Boolean    @default(true)
   user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   discipline   Discipline @relation(fields: [disciplineId], references: [id], onDelete: Restrict)
   createdAt    DateTime   @default(now())

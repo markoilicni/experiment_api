@@ -25,7 +25,7 @@ import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { AssignDisciplineDto } from './dto/assign-discipline.dto.js';
-import { SetMainDisciplineDto } from './dto/set-main-discipline.dto.js';
+import { UpdateUserDisciplineDto } from './dto/update-user-discipline.dto.js';
 import { UserDisciplinesService } from './user-disciplines.service.js';
 
 type AuthRequest = {
@@ -44,7 +44,7 @@ export class UserDisciplinesController {
   @Get()
   @ApiOkResponse({
     description:
-      'List disciplines assigned to the user. The signed-in user may read their own list. SUPER and MANAGER may read any user list.',
+      'List disciplines assigned to the user, including isMain and locked. The signed-in user may read their own list. SUPER and MANAGER may read any user list.',
   })
   @ApiNotFoundResponse({ description: 'User not found' })
   @ApiForbiddenResponse({
@@ -58,7 +58,7 @@ export class UserDisciplinesController {
   @Roles(Role.SUPER, Role.MANAGER)
   @ApiCreatedResponse({
     description:
-      'Discipline assigned to the user. The first assignment becomes main.',
+      'Discipline assigned to the user. The first assignment becomes main. New assignments start locked.',
   })
   @ApiNotFoundResponse({ description: 'User or discipline not found' })
   @ApiConflictResponse({
@@ -76,18 +76,23 @@ export class UserDisciplinesController {
   @Roles(Role.SUPER, Role.MANAGER)
   @ApiOkResponse({
     description:
-      'Marks the assigned discipline as main and clears the previous main flag.',
+      'Update the assignment. Send isMain true to mark this discipline as main (clears the previous main). Send locked true/false to lock or unlock topic skill checks for this discipline. At least one field is required.',
   })
   @ApiNotFoundResponse({
     description: 'User, discipline, or assignment not found',
   })
-  setMain(
+  update(
     @Param('userId') userId: string,
     @Param('disciplineId') disciplineId: string,
-    @Body() _dto: SetMainDisciplineDto,
+    @Body() dto: UpdateUserDisciplineDto,
     @Req() req: AuthRequest,
   ) {
-    return this.userDisciplinesService.setMain(userId, disciplineId, req.user);
+    return this.userDisciplinesService.update(
+      userId,
+      disciplineId,
+      dto,
+      req.user,
+    );
   }
 
   @Delete(':disciplineId')
