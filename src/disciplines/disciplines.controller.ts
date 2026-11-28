@@ -65,7 +65,10 @@ export class DisciplinesController {
   @Roles(Role.SUPER)
   @ApiOkResponse({ description: 'Discipline deleted' })
   @ApiNotFoundResponse({ description: 'Discipline not found' })
-  @ApiConflictResponse({ description: 'Cannot delete discipline with existing topic groups' })
+  @ApiConflictResponse({
+    description:
+      'Cannot delete discipline with existing topic groups or while users are assigned to it',
+  })
   remove(@Param('id') id: string) {
     return this.disciplinesService.remove(id);
   }

@@ -32,17 +32,32 @@ model User {
   pdpId              String?
   pdp                User?    @relation("UserPdp", fields: [pdpId], references: [id])
   pdpUsers           User[]   @relation("UserPdp")
+  disciplines        UserDiscipline[]
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 }
 
 model Discipline {
-  id          String       @id @default(cuid())
-  name        String       @unique
+  id          String           @id @default(cuid())
+  name        String           @unique
   description String
   topicGroups TopicGroup[]
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  users       UserDiscipline[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model UserDiscipline {
+  id           String     @id @default(cuid())
+  userId       String
+  disciplineId String
+  isMain       Boolean    @default(false)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  discipline   Discipline @relation(fields: [disciplineId], references: [id], onDelete: Restrict)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([userId, disciplineId])
 }
 
 model TopicGroup {
