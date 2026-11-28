@@ -12,6 +12,8 @@ export type SafeUser = {
   mustChangePassword: boolean;
   managerId: string | null;
   pdpId: string | null;
+  mainDisciplineId: string | null;
+  mainDisciplineName: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -31,7 +33,19 @@ export type PaginatedUsers = {
   total: number;
 };
 
-export function toSafeUser(user: {
+export const userMainDisciplineInclude = {
+  disciplines: {
+    where: { isMain: true },
+    take: 1,
+    include: {
+      discipline: {
+        select: { id: true, name: true },
+      },
+    },
+  },
+} as const;
+
+type UserForSafeMapping = {
   id: string;
   username: string;
   name: string;
@@ -45,7 +59,14 @@ export function toSafeUser(user: {
   pdpId: string | null;
   createdAt: Date;
   updatedAt: Date;
-}): SafeUser {
+  disciplines?: Array<{
+    disciplineId: string;
+    discipline: { id: string; name: string };
+  }>;
+};
+
+export function toSafeUser(user: UserForSafeMapping): SafeUser {
+  const main = user.disciplines?.[0];
   return {
     id: user.id,
     username: user.username,
@@ -58,6 +79,8 @@ export function toSafeUser(user: {
     mustChangePassword: user.mustChangePassword,
     managerId: user.managerId,
     pdpId: user.pdpId,
+    mainDisciplineId: main?.discipline.id ?? null,
+    mainDisciplineName: main?.discipline.name ?? null,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   };

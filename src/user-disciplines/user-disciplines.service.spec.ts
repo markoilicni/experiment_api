@@ -13,6 +13,8 @@ const user = {
   id: 'user-1',
   username: 'alice',
   role: Role.USER,
+  managerId: 'manager-1',
+  pdpId: null as string | null,
 };
 
 const discipline = {
@@ -117,11 +119,42 @@ describe('UserDisciplinesService', () => {
       expect(findMany).toHaveBeenCalled();
     });
 
-    it('forbids PDP from reading another user list', async () => {
+    it('allows PDP to read an assigned user list', async () => {
+      userFindUnique.mockResolvedValue({ ...user, pdpId: 'pdp-1' });
+      findMany.mockResolvedValue([assignment]);
+
+      await service.findAll('user-1', { id: 'pdp-1', role: Role.PDP });
+
+      expect(findMany).toHaveBeenCalled();
+    });
+
+    it('forbids PDP from reading an unassigned user list', async () => {
       userFindUnique.mockResolvedValue(user);
 
       await expect(
         service.findAll('user-1', { id: 'pdp-1', role: Role.PDP }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('allows MANAGER to read a report in their tree', async () => {
+      userFindUnique
+        .mockResolvedValueOnce(user)
+        .mockResolvedValueOnce({ managerId: 'manager-1' });
+      findMany.mockResolvedValue([assignment]);
+
+      await service.findAll('user-1', { id: 'manager-1', role: Role.MANAGER });
+
+      expect(findMany).toHaveBeenCalled();
+    });
+
+    it('forbids MANAGER from reading outside their tree', async () => {
+      userFindUnique
+        .mockResolvedValueOnce({ ...user, managerId: 'other-manager' })
+        .mockResolvedValueOnce({ managerId: 'other-manager' })
+        .mockResolvedValueOnce({ managerId: null });
+
+      await expect(
+        service.findAll('user-1', { id: 'manager-1', role: Role.MANAGER }),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
@@ -161,7 +194,9 @@ describe('UserDisciplinesService', () => {
     });
 
     it('assigns a later discipline as non-main and locked', async () => {
-      userFindUnique.mockResolvedValue(user);
+      userFindUnique
+        .mockResolvedValueOnce(user)
+        .mockResolvedValueOnce({ managerId: 'manager-1' });
       disciplineFindUnique.mockResolvedValue(discipline);
       findUnique.mockResolvedValue(null);
       count.mockResolvedValue(1);
@@ -186,6 +221,22 @@ describe('UserDisciplinesService', () => {
         },
         include: { discipline: true },
       });
+    });
+
+    it('allows PDP to assign for a user linked via pdpId', async () => {
+      userFindUnique.mockResolvedValue({ ...user, pdpId: 'pdp-1' });
+      disciplineFindUnique.mockResolvedValue(discipline);
+      findUnique.mockResolvedValue(null);
+      count.mockResolvedValue(0);
+      create.mockResolvedValue(assignment);
+
+      await service.assign(
+        'user-1',
+        { disciplineId: 'disc-1' },
+        { id: 'pdp-1', role: Role.PDP },
+      );
+
+      expect(create).toHaveBeenCalled();
     });
 
     it('throws ConflictException when already assigned', async () => {
@@ -216,6 +267,8 @@ describe('UserDisciplinesService', () => {
     });
 
     it('forbids USER from assigning', async () => {
+      userFindUnique.mockResolvedValue(user);
+
       await expect(
         service.assign(
           'user-1',
@@ -301,7 +354,9 @@ describe('UserDisciplinesService', () => {
     });
 
     it('locks an assignment', async () => {
-      userFindUnique.mockResolvedValue(user);
+      userFindUnique
+        .mockResolvedValueOnce(user)
+        .mockResolvedValueOnce({ managerId: 'manager-1' });
       disciplineFindUnique.mockResolvedValue(discipline);
       findUnique.mockResolvedValue({ ...assignment, locked: false });
       update.mockResolvedValue(assignment);
@@ -377,6 +432,8 @@ describe('UserDisciplinesService', () => {
     });
 
     it('forbids USER from updating', async () => {
+      userFindUnique.mockResolvedValue(user);
+
       await expect(
         service.update(
           'user-1',

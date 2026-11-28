@@ -21,8 +21,8 @@ export class UserDisciplinesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(userId: string, caller: Caller) {
-    await this.ensureUserExists(userId);
-    this.assertCanRead(userId, caller);
+    const subject = await this.ensureUserExists(userId);
+    await this.assertCanRead(subject, caller);
 
     return this.prisma.userDiscipline.findMany({
       where: { userId },
@@ -32,8 +32,8 @@ export class UserDisciplinesService {
   }
 
   async assign(userId: string, dto: AssignDisciplineDto, caller: Caller) {
-    this.assertCanWrite(caller);
-    await this.ensureUserExists(userId);
+    const subject = await this.ensureUserExists(userId);
+    await this.assertCanManage(subject, caller);
     await this.ensureDisciplineExists(dto.disciplineId);
 
     const existing = await this.prisma.userDiscipline.findUnique({
@@ -69,13 +69,12 @@ export class UserDisciplinesService {
     dto: UpdateUserDisciplineDto,
     caller: Caller,
   ) {
-    this.assertCanWrite(caller);
-
     if (dto.isMain === undefined && dto.locked === undefined) {
       throw new BadRequestException('Provide isMain and/or locked');
     }
 
-    await this.ensureUserExists(userId);
+    const subject = await this.ensureUserExists(userId);
+    await this.assertCanManage(subject, caller);
     await this.ensureDisciplineExists(disciplineId);
 
     const assignment = await this.prisma.userDiscipline.findUnique({
@@ -121,8 +120,8 @@ export class UserDisciplinesService {
   }
 
   async remove(userId: string, disciplineId: string, caller: Caller) {
-    this.assertCanWrite(caller);
-    await this.ensureUserExists(userId);
+    const subject = await this.ensureUserExists(userId);
+    await this.assertCanManage(subject, caller);
     await this.ensureDisciplineExists(disciplineId);
 
     const assignment = await this.prisma.userDiscipline.findUnique({
@@ -153,22 +152,75 @@ export class UserDisciplinesService {
     });
   }
 
-  private assertCanRead(userId: string, caller: Caller) {
-    if (
-      caller.role === Role.SUPER ||
-      caller.role === Role.MANAGER ||
-      caller.id === userId
-    ) {
+  private async assertCanRead(
+    subject: { id: string; pdpId: string | null },
+    caller: Caller,
+  ) {
+    if (caller.role === Role.SUPER || caller.id === subject.id) {
+      return;
+    }
+    if (caller.role === Role.MANAGER) {
+      if (await this.isInManagerTree(caller.id, subject.id)) {
+        return;
+      }
+      throw new ForbiddenException('Cannot read this user disciplines');
+    }
+    if (caller.role === Role.PDP && subject.pdpId === caller.id) {
       return;
     }
     throw new ForbiddenException('Cannot read this user disciplines');
   }
 
-  private assertCanWrite(caller: Caller) {
-    if (caller.role === Role.SUPER || caller.role === Role.MANAGER) {
+  private async assertCanManage(
+    subject: { id: string; pdpId: string | null },
+    caller: Caller,
+  ) {
+    if (caller.role === Role.SUPER) {
       return;
     }
+    if (caller.role === Role.MANAGER) {
+      if (
+        caller.id === subject.id ||
+        (await this.isInManagerTree(caller.id, subject.id))
+      ) {
+        return;
+      }
+      throw new ForbiddenException('Cannot manage this user disciplines');
+    }
+    if (caller.role === Role.PDP) {
+      if (caller.id === subject.id || subject.pdpId === caller.id) {
+        return;
+      }
+      throw new ForbiddenException('Cannot manage this user disciplines');
+    }
     throw new ForbiddenException('Cannot manage user disciplines');
+  }
+
+  private async isInManagerTree(
+    managerId: string,
+    userId: string,
+  ): Promise<boolean> {
+    let currentId: string | null = userId;
+    const seen = new Set<string>();
+    while (currentId) {
+      if (seen.has(currentId)) {
+        return false;
+      }
+      seen.add(currentId);
+      const current: { managerId: string | null } | null =
+        await this.prisma.user.findUnique({
+          where: { id: currentId },
+          select: { managerId: true },
+        });
+      if (!current?.managerId) {
+        return false;
+      }
+      if (current.managerId === managerId) {
+        return true;
+      }
+      currentId = current.managerId;
+    }
+    return false;
   }
 
   private async ensureUserExists(userId: string) {
