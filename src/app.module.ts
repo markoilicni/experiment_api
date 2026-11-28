@@ -5,6 +5,7 @@ import { DisciplinesModule } from './disciplines/disciplines.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { TopicGroupsModule } from './topic-groups/topic-groups.module.js';
 import { UserDisciplinesModule } from './user-disciplines/user-disciplines.module.js';
+import { UserTopicsModule } from './user-topics/user-topics.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -16,6 +17,7 @@ import { UsersModule } from './users/users.module.js';
     DisciplinesModule,
     TopicGroupsModule,
     UserDisciplinesModule,
+    UserTopicsModule,
   ],
 })
 export class AppModule {}
