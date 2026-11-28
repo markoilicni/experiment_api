@@ -1,6 +1,6 @@
 # Associate users with disciplines and mark one as main
 
-[Pull request #31](https://github.com/markoilicni/experiment_api/pull/31)
+[Pull request #36](https://github.com/markoilicni/experiment_api/pull/36)
 
 ## Summary
 
