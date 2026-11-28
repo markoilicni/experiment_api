@@ -24,6 +24,7 @@ import {
   SafeUser,
   TemporaryPasswordResult,
   toSafeUser,
+  userMainDisciplineInclude,
 } from './users.types.js';
 
 const SALT_ROUNDS = 10;
@@ -143,6 +144,7 @@ export class UsersService {
     const [users, total] = await Promise.all([
       this.prisma.user.findMany({
         where,
+        include: userMainDisciplineInclude,
         orderBy: { [sortBy]: sortOrder },
         skip: (page - 1) * pageSize,
         take: pageSize,
@@ -167,11 +169,17 @@ export class UsersService {
   }
 
   async findByUsername(username: string) {
-    return this.prisma.user.findUnique({ where: { username } });
+    return this.prisma.user.findUnique({
+      where: { username },
+      include: userMainDisciplineInclude,
+    });
   }
 
   async findById(id: string) {
-    return this.prisma.user.findUnique({ where: { id } });
+    return this.prisma.user.findUnique({
+      where: { id },
+      include: userMainDisciplineInclude,
+    });
   }
 
   async update(
@@ -539,7 +547,10 @@ export class UsersService {
   }
 
   private async ensureUserExists(id: string) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      include: userMainDisciplineInclude,
+    });
     if (!user) {
       throw new NotFoundException(`User ${id} not found`);
     }

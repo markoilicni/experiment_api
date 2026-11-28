@@ -44,25 +44,28 @@ export class UserDisciplinesController {
   @Get()
   @ApiOkResponse({
     description:
-      'List disciplines assigned to the user, including isMain and locked. The signed-in user may read their own list. SUPER and MANAGER may read any user list.',
+      'List disciplines assigned to the user, including isMain and locked. Readable by the subject user, SUPER (any user), MANAGER (self and manager tree), and PDP (self and users with pdpId set to that PDP).',
   })
   @ApiNotFoundResponse({ description: 'User not found' })
   @ApiForbiddenResponse({
-    description: 'Caller is not the user, SUPER, or MANAGER',
+    description: 'Caller is outside the allowed view scope',
   })
   findAll(@Param('userId') userId: string, @Req() req: AuthRequest) {
     return this.userDisciplinesService.findAll(userId, req.user);
   }
 
   @Post()
-  @Roles(Role.SUPER, Role.MANAGER)
+  @Roles(Role.SUPER, Role.MANAGER, Role.PDP)
   @ApiCreatedResponse({
     description:
-      'Discipline assigned to the user. The first assignment becomes main. New assignments start locked.',
+      'Discipline assigned to the user. The first assignment becomes main. New assignments start locked. SUPER any user; MANAGER self and tree; PDP self and assigned users. USER cannot assign.',
   })
   @ApiNotFoundResponse({ description: 'User or discipline not found' })
   @ApiConflictResponse({
     description: 'Discipline already assigned to this user',
+  })
+  @ApiForbiddenResponse({
+    description: 'Caller is outside the allowed manage scope',
   })
   assign(
     @Param('userId') userId: string,
@@ -73,13 +76,16 @@ export class UserDisciplinesController {
   }
 
   @Patch(':disciplineId')
-  @Roles(Role.SUPER, Role.MANAGER)
+  @Roles(Role.SUPER, Role.MANAGER, Role.PDP)
   @ApiOkResponse({
     description:
-      'Update the assignment. Send isMain true to mark this discipline as main (clears the previous main). Send locked true/false to lock or unlock topic skill checks for this discipline. At least one field is required.',
+      'Update the assignment. Send isMain true to mark this discipline as main (clears the previous main). Send locked true/false to lock or unlock topic skill checks for this discipline. At least one field is required. Same manage scope as assign.',
   })
   @ApiNotFoundResponse({
     description: 'User, discipline, or assignment not found',
+  })
+  @ApiForbiddenResponse({
+    description: 'Caller is outside the allowed manage scope',
   })
   update(
     @Param('userId') userId: string,
@@ -96,7 +102,7 @@ export class UserDisciplinesController {
   }
 
   @Delete(':disciplineId')
-  @Roles(Role.SUPER, Role.MANAGER)
+  @Roles(Role.SUPER, Role.MANAGER, Role.PDP)
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ description: 'Discipline assignment removed' })
   @ApiNotFoundResponse({
@@ -105,6 +111,9 @@ export class UserDisciplinesController {
   @ApiConflictResponse({
     description:
       'Cannot remove the main discipline until another is marked main',
+  })
+  @ApiForbiddenResponse({
+    description: 'Caller is outside the allowed manage scope',
   })
   remove(
     @Param('userId') userId: string,

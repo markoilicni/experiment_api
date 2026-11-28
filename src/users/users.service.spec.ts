@@ -51,6 +51,15 @@ describe('UsersService.findAll', () => {
   it('defaults to active users sorted by createdAt with default pagination', async () => {
     const result = await service.findAll({}, Role.SUPER);
     expect(findMany).toHaveBeenCalledWith({
+      include: {
+        disciplines: {
+          where: { isMain: true },
+          take: 1,
+          include: {
+            discipline: { select: { id: true, name: true } },
+          },
+        },
+      },
       where: { active: true },
       orderBy: { createdAt: 'asc' },
       skip: 0,
@@ -72,6 +81,8 @@ describe('UsersService.findAll', () => {
     expect(result.data[0]).not.toHaveProperty('temporaryPassword');
     expect(result.data[0].mustChangePassword).toBe(false);
     expect(result.data[0].pdpId).toBeNull();
+    expect(result.data[0].mainDisciplineId).toBeNull();
+    expect(result.data[0].mainDisciplineName).toBeNull();
   });
 
   it('sorts by the requested field and direction', async () => {
@@ -83,6 +94,15 @@ describe('UsersService.findAll', () => {
       Role.MANAGER,
     );
     expect(findMany).toHaveBeenCalledWith({
+      include: {
+        disciplines: {
+          where: { isMain: true },
+          take: 1,
+          include: {
+            discipline: { select: { id: true, name: true } },
+          },
+        },
+      },
       where: { active: true },
       orderBy: { username: 'desc' },
       skip: 0,
@@ -98,6 +118,15 @@ describe('UsersService.findAll', () => {
       Role.SUPER,
     );
     expect(findMany).toHaveBeenCalledWith({
+      include: {
+        disciplines: {
+          where: { isMain: true },
+          take: 1,
+          include: {
+            discipline: { select: { id: true, name: true } },
+          },
+        },
+      },
       where: { role: Role.USER, managerId: 'manager-1', active: true },
       orderBy: { createdAt: 'asc' },
       skip: 0,
@@ -119,6 +148,15 @@ describe('UsersService.findAll', () => {
       Role.SUPER,
     );
     expect(findMany).toHaveBeenCalledWith({
+      include: {
+        disciplines: {
+          where: { isMain: true },
+          take: 1,
+          include: {
+            discipline: { select: { id: true, name: true } },
+          },
+        },
+      },
       where: { role: Role.USER, active: true },
       orderBy: { createdAt: 'asc' },
       skip: 50,
@@ -142,6 +180,15 @@ describe('UsersService.findAll', () => {
       Role.SUPER,
     );
     expect(findMany).toHaveBeenCalledWith({
+      include: {
+        disciplines: {
+          where: { isMain: true },
+          take: 1,
+          include: {
+            discipline: { select: { id: true, name: true } },
+          },
+        },
+      },
       where: {
         role: Role.USER,
         managerId: 'manager-1',
@@ -178,6 +225,15 @@ describe('UsersService.findAll', () => {
     await service.findAll({ managerTreeId: 'manager-1' }, Role.SUPER);
 
     expect(findMany).toHaveBeenCalledWith({
+      include: {
+        disciplines: {
+          where: { isMain: true },
+          take: 1,
+          include: {
+            discipline: { select: { id: true, name: true } },
+          },
+        },
+      },
       where: { active: true, id: { in: ['direct', 'nested'] } },
       orderBy: { createdAt: 'asc' },
       skip: 0,
@@ -212,6 +268,15 @@ describe('UsersService.findAll', () => {
     );
 
     expect(findMany).toHaveBeenCalledWith({
+      include: {
+        disciplines: {
+          where: { isMain: true },
+          take: 1,
+          include: {
+            discipline: { select: { id: true, name: true } },
+          },
+        },
+      },
       where: {
         role: Role.USER,
         managerId: 'direct',
@@ -229,6 +294,15 @@ describe('UsersService.findAll', () => {
   it('returns users with an empty pdpId when hasPdp is false', async () => {
     await service.findAll({ role: Role.USER, hasPdp: false }, Role.SUPER);
     expect(findMany).toHaveBeenCalledWith({
+      include: {
+        disciplines: {
+          where: { isMain: true },
+          take: 1,
+          include: {
+            discipline: { select: { id: true, name: true } },
+          },
+        },
+      },
       where: { role: Role.USER, pdpId: null, active: true },
       orderBy: { createdAt: 'asc' },
       skip: 0,
@@ -247,6 +321,15 @@ describe('UsersService.findAll', () => {
     await service.findAll({}, Role.USER);
     await service.findAll({ page: 2, pageSize: 10 }, Role.PDP);
     expect(findMany).toHaveBeenLastCalledWith({
+      include: {
+        disciplines: {
+          where: { isMain: true },
+          take: 1,
+          include: {
+            discipline: { select: { id: true, name: true } },
+          },
+        },
+      },
       where: { active: true },
       orderBy: { createdAt: 'asc' },
       skip: 10,
@@ -258,6 +341,15 @@ describe('UsersService.findAll', () => {
     findMany.mockResolvedValue([inactiveUser]);
     await service.findAll({ active: false }, Role.SUPER);
     expect(findMany).toHaveBeenCalledWith({
+      include: {
+        disciplines: {
+          where: { isMain: true },
+          take: 1,
+          include: {
+            discipline: { select: { id: true, name: true } },
+          },
+        },
+      },
       where: { active: false },
       orderBy: { createdAt: 'asc' },
       skip: 0,

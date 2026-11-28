@@ -109,7 +109,7 @@ export class UsersController {
   })
   @ApiOkResponse({
     description:
-      'Paginated users for every role: { data, page, pageSize, total }. Pagination applies after sort and filter. A caller who is not SUPER still cannot see inactive users.',
+      'Paginated users for every role: { data, page, pageSize, total }. Each user includes mainDisciplineId and mainDisciplineName (null when unset). Pagination applies after sort and filter. A caller who is not SUPER still cannot see inactive users.',
   })
   findAll(@Query() query: ListUsersQueryDto, @Req() req: AuthRequest) {
     return this.usersService.findAll(query, req.user.role);
