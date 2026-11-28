@@ -67,6 +67,15 @@ export class DisciplinesService {
   async remove(id: string) {
     await this.ensureDisciplineExists(id);
 
+    const userAssignmentCount = await this.prisma.userDiscipline.count({
+      where: { disciplineId: id },
+    });
+    if (userAssignmentCount > 0) {
+      throw new ConflictException(
+        'Cannot delete discipline while users are assigned to it',
+      );
+    }
+
     const topicGroupCount = await this.prisma.topicGroup.count({
       where: { disciplineId: id },
     });

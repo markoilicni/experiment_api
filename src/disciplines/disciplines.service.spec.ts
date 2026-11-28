@@ -19,6 +19,7 @@ describe('DisciplinesService', () => {
   const update = vi.fn();
   const deleteFn = vi.fn();
   const topicGroupCount = vi.fn();
+  const userDisciplineCount = vi.fn();
 
   const service = new DisciplinesService({
     discipline: {
@@ -32,6 +33,9 @@ describe('DisciplinesService', () => {
     topicGroup: {
       count: topicGroupCount,
     },
+    userDiscipline: {
+      count: userDisciplineCount,
+    },
   } as unknown as PrismaService);
 
   beforeEach(() => {
@@ -42,6 +46,7 @@ describe('DisciplinesService', () => {
     update.mockReset();
     deleteFn.mockReset();
     topicGroupCount.mockReset();
+    userDisciplineCount.mockReset();
   });
 
   describe('create', () => {
@@ -131,8 +136,9 @@ describe('DisciplinesService', () => {
   });
 
   describe('remove', () => {
-    it('removes discipline when no children exist', async () => {
+    it('removes discipline when no children or assignments exist', async () => {
       findUnique.mockResolvedValue(discipline);
+      userDisciplineCount.mockResolvedValue(0);
       topicGroupCount.mockResolvedValue(0);
       deleteFn.mockResolvedValue(discipline);
 
@@ -141,8 +147,18 @@ describe('DisciplinesService', () => {
       expect(deleteFn).toHaveBeenCalledWith({ where: { id: 'disc-1' } });
     });
 
+    it('throws ConflictException when users are assigned', async () => {
+      findUnique.mockResolvedValue(discipline);
+      userDisciplineCount.mockResolvedValue(1);
+
+      await expect(service.remove('disc-1')).rejects.toThrow(ConflictException);
+      expect(deleteFn).not.toHaveBeenCalled();
+      expect(topicGroupCount).not.toHaveBeenCalled();
+    });
+
     it('throws ConflictException when topic groups exist', async () => {
       findUnique.mockResolvedValue(discipline);
+      userDisciplineCount.mockResolvedValue(0);
       topicGroupCount.mockResolvedValue(1);
 
       await expect(service.remove('disc-1')).rejects.toThrow(ConflictException);
@@ -158,3 +174,4 @@ describe('DisciplinesService', () => {
     });
   });
 });
+
