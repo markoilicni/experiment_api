@@ -33,6 +33,7 @@ model User {
   pdp                User?    @relation("UserPdp", fields: [pdpId], references: [id])
   pdpUsers           User[]   @relation("UserPdp")
   disciplines        UserDiscipline[]
+  topics             UserTopic[]
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 }
@@ -76,11 +77,25 @@ model TopicGroup {
 }
 
 model Topic {
-  id           String     @id @default(cuid())
+  id           String      @id @default(cuid())
   name         String
   description  String?
   topicGroupId String
-  topicGroup   TopicGroup @relation(fields: [topicGroupId], references: [id])
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  topicGroup   TopicGroup  @relation(fields: [topicGroupId], references: [id])
+  users        UserTopic[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model UserTopic {
+  id        String   @id @default(cuid())
+  userId    String
+  topicId   String
+  checked   Boolean  @default(true)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic     Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, topicId])
 }

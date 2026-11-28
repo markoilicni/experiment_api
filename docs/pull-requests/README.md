@@ -20,3 +20,4 @@ Each merged pull request keeps its description here, in `docs/pull-requests/`. T
 | [#30](https://github.com/markoilicni/experiment_api/pull/30) | [Add isPdp on topic groups](0030-topic-group-is-pdp.md) |
 | [#36](https://github.com/markoilicni/experiment_api/pull/36) | [Associate users with disciplines and mark one as main](0036-user-disciplines.md) |
 | [#37](https://github.com/markoilicni/experiment_api/pull/37) | [Lock or unlock a user's discipline](0037-lock-user-discipline.md) |
+| [#38](https://github.com/markoilicni/experiment_api/pull/38) | [Check and uncheck topic skills for a user](0038-user-topic-skills.md) |

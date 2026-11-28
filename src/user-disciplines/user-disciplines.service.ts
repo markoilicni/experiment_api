@@ -142,7 +142,15 @@ export class UserDisciplinesService {
       );
     }
 
-    await this.prisma.userDiscipline.delete({ where: { id: assignment.id } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.userTopic.deleteMany({
+        where: {
+          userId,
+          topic: { topicGroup: { disciplineId } },
+        },
+      });
+      await tx.userDiscipline.delete({ where: { id: assignment.id } });
+    });
   }
 
   private assertCanRead(userId: string, caller: Caller) {
