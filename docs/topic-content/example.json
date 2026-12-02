@@ -1,0 +1,61 @@
+{
+  "intro": "A closure is a function bundled with the lexical environment where it was created, so it can read and update outer variables even after that outer function has returned.",
+  "subtopics": [
+    {
+      "title": "Lexical environment",
+      "points": [
+        "Scope is determined where the function is defined, not where it is called",
+        "The closed-over binding stays alive as long as the function can reach it"
+      ]
+    },
+    {
+      "title": "Common patterns",
+      "points": [
+        "Factory functions that return configured callbacks",
+        "Event handlers and async callbacks that need outer state",
+        "Module-style private state via an IIFE or outer function"
+      ]
+    },
+    {
+      "title": "Loop gotchas",
+      "points": [
+        "var in a loop shares one binding across iterations",
+        "let/const give each iteration its own binding"
+      ]
+    }
+  ],
+  "codeExamples": [
+    {
+      "language": "javascript",
+      "caption": "Inner function closes over count",
+      "code": "function makeCounter() {\n  let count = 0;\n  return () => ++count;\n}\n\nconst next = makeCounter();\nnext(); // 1\nnext(); // 2"
+    },
+    {
+      "language": "javascript",
+      "caption": "let vs var in a loop of callbacks",
+      "code": "for (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log('var', i), 0);\n}\n// prints: var 3, var 3, var 3\n\nfor (let j = 0; j < 3; j++) {\n  setTimeout(() => console.log('let', j), 0);\n}\n// prints: let 0, let 1, let 2"
+    }
+  ],
+  "keyTakeaways": [
+    "Closures capture bindings, not a snapshot of values at creation time",
+    "As long as a function reference is alive, its closed-over data can stay alive",
+    "Prefer let/const when creating functions inside loops"
+  ],
+  "interviewMisconceptions": [
+    "Believing the closed-over variable is copied by value when the outer function returns",
+    "Assuming every callback in a var loop sees a different i",
+    "Thinking closures are only related to private variables, not also to callbacks and factories"
+  ],
+  "resources": [
+    {
+      "title": "MDN: Closures",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures",
+      "why": "Canonical explanation with browser-oriented examples"
+    },
+    {
+      "title": "JavaScript.info: Closure",
+      "url": "https://javascript.info/closure",
+      "why": "Clear walkthrough of lexical environment and practical patterns"
+    }
+  ]
+}
