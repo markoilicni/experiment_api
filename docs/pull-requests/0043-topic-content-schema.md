@@ -1,6 +1,6 @@
 # Redefine topic content schema and fill templates
 
-[Pull request #41](https://github.com/markoilicni/experiment_api/pull/41)
+[Pull request #43](https://github.com/markoilicni/experiment_api/pull/43)
 
 ## Summary
 
