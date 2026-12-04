@@ -4,6 +4,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { DisciplinesModule } from './disciplines/disciplines.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { TopicGroupsModule } from './topic-groups/topic-groups.module.js';
+import { TopicsModule } from './topics/topics.module.js';
 import { UserDisciplinesModule } from './user-disciplines/user-disciplines.module.js';
 import { UserTopicsModule } from './user-topics/user-topics.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -16,6 +17,7 @@ import { UsersModule } from './users/users.module.js';
     AuthModule,
     DisciplinesModule,
     TopicGroupsModule,
+    TopicsModule,
     UserDisciplinesModule,
     UserTopicsModule,
   ],
