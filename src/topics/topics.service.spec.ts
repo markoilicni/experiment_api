@@ -83,10 +83,12 @@ describe('TopicsService', () => {
       findFirst.mockResolvedValue(null);
       const content = {
         intro: 'Intro',
-        mustKnow: ['A'],
-        resources: [{ title: 'Doc', url: 'https://example.com' }],
-        interviewTraps: [],
-        recommendations: [],
+        subtopics: [{ title: 'Basics', points: ['A'] }],
+        keyTakeaways: ['A'],
+        interviewMisconceptions: [],
+        resources: [
+          { title: 'Doc', url: 'https://example.com', why: 'Primary reference' },
+        ],
       };
       create.mockResolvedValue({ ...topic, content });
 

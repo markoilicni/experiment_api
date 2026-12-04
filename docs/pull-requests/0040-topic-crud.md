@@ -14,7 +14,7 @@ Implements issue #33 — Topic CRUD under topic groups, with optional structured
 | `description` | no | `null` | Optional string |
 | `isPdp` | no | `false` | Same pattern as topic groups |
 | `topicGroupId` | yes on create | — | From path (or PATCH to move) |
-| `content` | no | `null` | Prisma `Json?` object (intro, mustKnow, codeExamples, resources, interviewTraps, recommendations) |
+| `content` | no | `null` | Prisma `Json?` object — shape refined in #43 (intro, subtopics, codeExamples, keyTakeaways, interviewMisconceptions, resources) |
 
 ## Endpoints
 
