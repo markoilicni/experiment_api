@@ -1,0 +1,28 @@
+---
+description: Every code change needs an issue, a feature branch, and a pull request
+alwaysApply: true
+---
+
+# Issue, branch, and pull request
+
+Every code change in this project follows all three steps. Do not commit straight to `main`. Do not force-push `main`.
+
+1. An issue exists first. If the user did not give an issue number, create one before writing code.
+2. Do the work on a feature branch, for example `feat/33-topic-crud`. Never commit the change directly on `main`.
+3. Open a pull request against `main` when the work is ready, and link the issue. Add the pull-request note under `docs/pull-requests/` per `pull-request-docs`.
+
+Default: stop after the PR; the human merges. Procedures live under `.cursor/skills/`: `issue-implement-pr` (single issue; auto-merge only when the user says **implement and merge**), `pr-quality-review`, and `multi-issue-batch` (several issues, quality gate, then merge).
+
+```text
+# Bad
+git checkout main
+git commit -m "feat: add topic crud"
+git push origin main
+
+# Good
+# issue #33 already exists
+git checkout -b feat/33-topic-crud
+git commit -m "feat: add topic CRUD endpoints"
+git push -u origin HEAD
+gh pr create --base main
+```
