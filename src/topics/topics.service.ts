@@ -1,9 +1,11 @@
 import {
+  BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, Role } from '@prisma/client';
 import {
   assertDisciplineWriteAccess,
   type CatalogWriter,
@@ -23,6 +25,50 @@ function toJsonValue(
     return Prisma.DbNull;
   }
   return content as unknown as Prisma.InputJsonValue;
+}
+
+function touchesContentFlags(dto: UpdateTopicDto): boolean {
+  return (
+    dto.needsContentUpdate !== undefined || dto.contentUpdateNote !== undefined
+  );
+}
+
+function touchesCatalogFields(dto: UpdateTopicDto): boolean {
+  return (
+    dto.name !== undefined ||
+    dto.description !== undefined ||
+    dto.isPdp !== undefined ||
+    dto.topicGroupId !== undefined ||
+    dto.content !== undefined
+  );
+}
+
+/**
+ * When needsContentUpdate is false, contentUpdateNote is always null.
+ * Future AI content jobs that successfully write `content` must also clear
+ * both flags the same way (needsContentUpdate=false, contentUpdateNote=null).
+ */
+function resolveContentUpdateFlags(
+  topic: { needsContentUpdate: boolean; contentUpdateNote: string | null },
+  dto: UpdateTopicDto,
+): { needsContentUpdate: boolean; contentUpdateNote: string | null } | null {
+  if (!touchesContentFlags(dto)) {
+    return null;
+  }
+
+  const needsContentUpdate =
+    dto.needsContentUpdate !== undefined
+      ? dto.needsContentUpdate
+      : topic.needsContentUpdate;
+  const contentUpdateNote =
+    dto.contentUpdateNote !== undefined
+      ? dto.contentUpdateNote
+      : topic.contentUpdateNote;
+
+  return {
+    needsContentUpdate,
+    contentUpdateNote: needsContentUpdate ? contentUpdateNote : null,
+  };
 }
 
 @Injectable()
@@ -110,6 +156,37 @@ export class TopicsService {
 
   async update(id: string, dto: UpdateTopicDto, caller: CatalogWriter) {
     const topic = await this.findOne(id);
+    const flagPatch = resolveContentUpdateFlags(topic, dto);
+    const catalogTouch = touchesCatalogFields(dto);
+
+    if (
+      flagPatch &&
+      caller.role !== Role.SUPER &&
+      caller.role !== Role.MANAGER
+    ) {
+      throw new ForbiddenException(
+        'Only SUPER or MANAGER may set content update flags',
+      );
+    }
+
+    if (caller.role === Role.MANAGER) {
+      if (!flagPatch) {
+        throw new BadRequestException(
+          'Provide needsContentUpdate and/or contentUpdateNote',
+        );
+      }
+      if (catalogTouch) {
+        throw new ForbiddenException(
+          'MANAGER may only set needsContentUpdate and contentUpdateNote',
+        );
+      }
+
+      return this.prisma.topic.update({
+        where: { id },
+        data: flagPatch,
+      });
+    }
+
     const currentGroup = await this.ensureTopicGroupExists(topic.topicGroupId);
     await assertDisciplineWriteAccess(
       this.prisma,
@@ -143,6 +220,7 @@ export class TopicsService {
         ...(dto.content !== undefined
           ? { content: toJsonValue(dto.content) }
           : {}),
+        ...flagPatch,
       },
     });
   }

@@ -43,4 +43,21 @@ export class UpdateTopicDto {
   @ValidateNested()
   @Type(() => TopicContentDto)
   content?: TopicContentDto | null;
+
+  @ApiPropertyOptional({
+    example: true,
+    description: 'SUPER/MANAGER only. When false, contentUpdateNote is cleared.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  needsContentUpdate?: boolean;
+
+  @ApiPropertyOptional({
+    example: 'Refresh code examples for ES2024',
+    nullable: true,
+    description: 'SUPER/MANAGER only. Ignored/cleared when needsContentUpdate is false.',
+  })
+  @IsOptional()
+  @IsString()
+  contentUpdateNote?: string | null;
 }

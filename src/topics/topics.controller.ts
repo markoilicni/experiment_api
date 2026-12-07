@@ -104,11 +104,15 @@ export class TopicsController {
   }
 
   @Patch('topics/:id')
-  @Roles(Role.SUPER, Role.PDP)
-  @ApiOkResponse({ description: 'Topic updated' })
+  @Roles(Role.SUPER, Role.PDP, Role.MANAGER)
+  @ApiOkResponse({
+    description:
+      'Topic updated. SUPER/PDP may change catalog fields (PDP: own disciplines). SUPER/MANAGER may set needsContentUpdate and contentUpdateNote. MANAGER may only change those two flags.',
+  })
   @ApiNotFoundResponse({ description: 'Topic or topic group not found' })
   @ApiForbiddenResponse({
-    description: 'PDP writing outside their assigned disciplines',
+    description:
+      'PDP writing outside their assigned disciplines, or role not allowed for the fields in the body',
   })
   @ApiConflictResponse({
     description: 'Topic name already exists in this topic group',
