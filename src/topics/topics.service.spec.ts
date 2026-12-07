@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   NotFoundException,
@@ -10,6 +11,7 @@ import { TopicsService } from './topics.service.js';
 
 const superCaller = { id: 'super-1', role: Role.SUPER };
 const pdpCaller = { id: 'pdp-1', role: Role.PDP };
+const managerCaller = { id: 'mgr-1', role: Role.MANAGER };
 
 const topicGroup = {
   id: 'tg-1',
@@ -23,6 +25,8 @@ const topic = {
   description: 'Lexical capture',
   isPdp: false,
   content: null,
+  needsContentUpdate: false,
+  contentUpdateNote: null,
   topicGroupId: 'tg-1',
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
   updatedAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -298,6 +302,121 @@ describe('TopicsService', () => {
       await expect(
         service.update('topic-1', { name: 'Promises' }, superCaller),
       ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('lets MANAGER set content update flags', async () => {
+      findUnique.mockResolvedValue(topic);
+      update.mockResolvedValue({
+        ...topic,
+        needsContentUpdate: true,
+        contentUpdateNote: 'Refresh examples',
+      });
+
+      await service.update(
+        'topic-1',
+        {
+          needsContentUpdate: true,
+          contentUpdateNote: 'Refresh examples',
+        },
+        managerCaller,
+      );
+
+      expect(update).toHaveBeenCalledWith({
+        where: { id: 'topic-1' },
+        data: {
+          needsContentUpdate: true,
+          contentUpdateNote: 'Refresh examples',
+        },
+      });
+      expect(topicGroupFindUnique).not.toHaveBeenCalled();
+    });
+
+    it('clears contentUpdateNote when needsContentUpdate is false', async () => {
+      findUnique.mockResolvedValue({
+        ...topic,
+        needsContentUpdate: true,
+        contentUpdateNote: 'Old note',
+      });
+      update.mockResolvedValue(topic);
+
+      await service.update(
+        'topic-1',
+        { needsContentUpdate: false },
+        managerCaller,
+      );
+
+      expect(update).toHaveBeenCalledWith({
+        where: { id: 'topic-1' },
+        data: {
+          needsContentUpdate: false,
+          contentUpdateNote: null,
+        },
+      });
+    });
+
+    it('forbids MANAGER from changing catalog fields', async () => {
+      findUnique.mockResolvedValue(topic);
+
+      await expect(
+        service.update(
+          'topic-1',
+          { needsContentUpdate: true, name: 'Other' },
+          managerCaller,
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('rejects empty MANAGER update bodies', async () => {
+      findUnique.mockResolvedValue(topic);
+
+      await expect(
+        service.update('topic-1', {}, managerCaller),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('forbids PDP from setting content update flags', async () => {
+      findUnique.mockResolvedValue(topic);
+      topicGroupFindUnique.mockResolvedValue(topicGroup);
+      userDisciplineFindUnique.mockResolvedValue({ id: 'ud-1' });
+
+      await expect(
+        service.update('topic-1', { needsContentUpdate: true }, pdpCaller),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('lets SUPER set flags together with catalog fields', async () => {
+      findUnique.mockResolvedValue(topic);
+      topicGroupFindUnique.mockResolvedValue(topicGroup);
+      update.mockResolvedValue({
+        ...topic,
+        isPdp: true,
+        needsContentUpdate: true,
+        contentUpdateNote: 'Note',
+      });
+
+      await service.update(
+        'topic-1',
+        {
+          isPdp: true,
+          needsContentUpdate: true,
+          contentUpdateNote: 'Note',
+        },
+        superCaller,
+      );
+
+      expect(update).toHaveBeenCalledWith({
+        where: { id: 'topic-1' },
+        data: {
+          name: undefined,
+          description: undefined,
+          isPdp: true,
+          topicGroupId: undefined,
+          needsContentUpdate: true,
+          contentUpdateNote: 'Note',
+        },
+      });
     });
   });
 
