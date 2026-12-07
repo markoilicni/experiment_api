@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/markoilicni/experiment_api/docs/topic-content/schema.json",
+  "title": "TopicContent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "intro",
+    "subtopics",
+    "keyTakeaways",
+    "interviewMisconceptions",
+    "resources"
+  ],
+  "properties": {
+    "intro": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Brief what/why for the topic"
+    },
+    "subtopics": {
+      "type": "array",
+      "description": "Outline of what the topic covers. Short for small topics; richer for large ones.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "points"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1 },
+          "points": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "codeExamples": {
+      "type": "array",
+      "description": "Omit or use [] when code does not apply",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["language", "code"],
+        "properties": {
+          "language": { "type": "string", "minLength": 1 },
+          "code": { "type": "string" },
+          "caption": { "type": "string" }
+        }
+      }
+    },
+    "keyTakeaways": {
+      "type": "array",
+      "description": "Short durable takeaways",
+      "items": { "type": "string" }
+    },
+    "interviewMisconceptions": {
+      "type": "array",
+      "description": "What learners usually misunderstand; typical interview traps",
+      "items": { "type": "string" }
+    },
+    "resources": {
+      "type": "array",
+      "description": "Relevant primary resources for the topic",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "url"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1 },
+          "url": { "type": "string", "minLength": 1 },
+          "why": {
+            "type": "string",
+            "description": "Optional one-liner for why this resource matters"
+          }
+        }
+      }
+    }
+  }
+}
