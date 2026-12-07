@@ -26,3 +26,4 @@ Each merged pull request keeps its description here, in `docs/pull-requests/`. T
 | [#43](https://github.com/markoilicni/experiment_api/pull/43) | [Redefine topic content schema and fill templates](0043-topic-content-schema.md) |
 | [#45](https://github.com/markoilicni/experiment_api/pull/45) | [PDP write access for topic groups and topics in own disciplines](0045-pdp-topic-catalog-writes.md) |
 | [#46](https://github.com/markoilicni/experiment_api/pull/46) | [Topic needsContentUpdate and contentUpdateNote](0046-topic-content-update-flags.md) |
+| [#47](https://github.com/markoilicni/experiment_api/pull/47) | [Polymorphic comments (topics first)](0047-polymorphic-comments.md) |
