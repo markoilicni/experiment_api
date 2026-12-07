@@ -14,6 +14,10 @@ enum Role {
   USER
 }
 
+enum CommentEntityType {
+  TOPIC
+}
+
 model User {
   id                 String   @id @default(cuid())
   username           String   @unique
@@ -34,6 +38,7 @@ model User {
   pdpUsers           User[]   @relation("UserPdp")
   disciplines        UserDiscipline[]
   topics             UserTopic[]
+  comments           Comment[]
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 }
@@ -104,4 +109,22 @@ model UserTopic {
   updatedAt DateTime @updatedAt
 
   @@unique([userId, topicId])
+}
+
+model Comment {
+  id              String            @id @default(cuid())
+  body            String
+  authorId        String
+  author          User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  entityType      CommentEntityType
+  entityId        String
+  parentCommentId String?
+  parent          Comment?          @relation("CommentReplies", fields: [parentCommentId], references: [id], onDelete: Restrict)
+  replies         Comment[]         @relation("CommentReplies")
+  deletedAt       DateTime?
+  adminDeleted    Boolean           @default(false)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([entityType, entityId])
 }
