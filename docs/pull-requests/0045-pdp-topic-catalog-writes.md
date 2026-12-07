@@ -1,6 +1,6 @@
 # PDP write access for topic groups and topics in own disciplines
 
-[Pull request #44](https://github.com/markoilicni/experiment_api/pull/44)
+[Pull request #45](https://github.com/markoilicni/experiment_api/pull/44)
 
 ## Summary
 
