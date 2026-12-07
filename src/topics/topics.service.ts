@@ -4,6 +4,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import {
+  assertDisciplineWriteAccess,
+  type CatalogWriter,
+} from '../disciplines/assert-discipline-write-access.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTopicDto } from './dto/create-topic.dto.js';
 import { TopicContentDto } from './dto/topic-content.dto.js';
@@ -25,8 +29,17 @@ function toJsonValue(
 export class TopicsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(topicGroupId: string, dto: CreateTopicDto) {
-    await this.ensureTopicGroupExists(topicGroupId);
+  async create(
+    topicGroupId: string,
+    dto: CreateTopicDto,
+    caller: CatalogWriter,
+  ) {
+    const topicGroup = await this.ensureTopicGroupExists(topicGroupId);
+    await assertDisciplineWriteAccess(
+      this.prisma,
+      topicGroup.disciplineId,
+      caller,
+    );
     await this.ensureNameAvailable(topicGroupId, dto.name);
 
     return this.prisma.topic.create({
@@ -40,8 +53,17 @@ export class TopicsService {
     });
   }
 
-  async createBatch(topicGroupId: string, dtos: CreateTopicDto[]) {
-    await this.ensureTopicGroupExists(topicGroupId);
+  async createBatch(
+    topicGroupId: string,
+    dtos: CreateTopicDto[],
+    caller: CatalogWriter,
+  ) {
+    const topicGroup = await this.ensureTopicGroupExists(topicGroupId);
+    await assertDisciplineWriteAccess(
+      this.prisma,
+      topicGroup.disciplineId,
+      caller,
+    );
 
     const names = dtos.map((dto) => dto.name);
     if (new Set(names).size !== names.length) {
@@ -86,13 +108,25 @@ export class TopicsService {
     return topic;
   }
 
-  async update(id: string, dto: UpdateTopicDto) {
+  async update(id: string, dto: UpdateTopicDto, caller: CatalogWriter) {
     const topic = await this.findOne(id);
+    const currentGroup = await this.ensureTopicGroupExists(topic.topicGroupId);
+    await assertDisciplineWriteAccess(
+      this.prisma,
+      currentGroup.disciplineId,
+      caller,
+    );
+
     const topicGroupId = dto.topicGroupId ?? topic.topicGroupId;
     const name = dto.name ?? topic.name;
 
     if (topicGroupId !== topic.topicGroupId) {
-      await this.ensureTopicGroupExists(topicGroupId);
+      const nextGroup = await this.ensureTopicGroupExists(topicGroupId);
+      await assertDisciplineWriteAccess(
+        this.prisma,
+        nextGroup.disciplineId,
+        caller,
+      );
     }
 
     if (name !== topic.name || topicGroupId !== topic.topicGroupId) {
@@ -113,8 +147,14 @@ export class TopicsService {
     });
   }
 
-  async remove(id: string) {
-    await this.findOne(id);
+  async remove(id: string, caller: CatalogWriter) {
+    const topic = await this.findOne(id);
+    const topicGroup = await this.ensureTopicGroupExists(topic.topicGroupId);
+    await assertDisciplineWriteAccess(
+      this.prisma,
+      topicGroup.disciplineId,
+      caller,
+    );
     await this.prisma.topic.delete({ where: { id } });
   }
 

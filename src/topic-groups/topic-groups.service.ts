@@ -3,6 +3,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  assertDisciplineWriteAccess,
+  type CatalogWriter,
+} from '../disciplines/assert-discipline-write-access.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTopicGroupDto } from './dto/create-topic-group.dto.js';
 import { UpdateTopicGroupDto } from './dto/update-topic-group.dto.js';
@@ -11,8 +15,13 @@ import { UpdateTopicGroupDto } from './dto/update-topic-group.dto.js';
 export class TopicGroupsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(disciplineId: string, dto: CreateTopicGroupDto) {
+  async create(
+    disciplineId: string,
+    dto: CreateTopicGroupDto,
+    caller: CatalogWriter,
+  ) {
     await this.ensureDisciplineExists(disciplineId);
+    await assertDisciplineWriteAccess(this.prisma, disciplineId, caller);
     await this.ensureNameAvailable(disciplineId, dto.name);
 
     return this.prisma.topicGroup.create({
@@ -43,13 +52,20 @@ export class TopicGroupsService {
     return topicGroup;
   }
 
-  async update(id: string, dto: UpdateTopicGroupDto) {
+  async update(id: string, dto: UpdateTopicGroupDto, caller: CatalogWriter) {
     const topicGroup = await this.findOne(id);
+    await assertDisciplineWriteAccess(
+      this.prisma,
+      topicGroup.disciplineId,
+      caller,
+    );
+
     const disciplineId = dto.disciplineId ?? topicGroup.disciplineId;
     const name = dto.name ?? topicGroup.name;
 
     if (disciplineId !== topicGroup.disciplineId) {
       await this.ensureDisciplineExists(disciplineId);
+      await assertDisciplineWriteAccess(this.prisma, disciplineId, caller);
     }
 
     if (name !== topicGroup.name || disciplineId !== topicGroup.disciplineId) {
@@ -66,8 +82,13 @@ export class TopicGroupsService {
     });
   }
 
-  async remove(id: string) {
-    await this.findOne(id);
+  async remove(id: string, caller: CatalogWriter) {
+    const topicGroup = await this.findOne(id);
+    await assertDisciplineWriteAccess(
+      this.prisma,
+      topicGroup.disciplineId,
+      caller,
+    );
 
     const topicCount = await this.prisma.topic.count({
       where: { topicGroupId: id },
