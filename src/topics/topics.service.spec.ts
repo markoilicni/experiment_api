@@ -1,8 +1,15 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma, Role } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TopicsService } from './topics.service.js';
+
+const superCaller = { id: 'super-1', role: Role.SUPER };
+const pdpCaller = { id: 'pdp-1', role: Role.PDP };
 
 const topicGroup = {
   id: 'tg-1',
@@ -30,6 +37,7 @@ describe('TopicsService', () => {
   const update = vi.fn();
   const deleteFn = vi.fn();
   const transaction = vi.fn();
+  const userDisciplineFindUnique = vi.fn();
 
   const service = new TopicsService({
     topicGroup: { findUnique: topicGroupFindUnique },
@@ -41,6 +49,7 @@ describe('TopicsService', () => {
       update,
       delete: deleteFn,
     },
+    userDiscipline: { findUnique: userDisciplineFindUnique },
     $transaction: transaction,
   } as unknown as PrismaService);
 
@@ -53,6 +62,7 @@ describe('TopicsService', () => {
     update.mockReset();
     deleteFn.mockReset();
     transaction.mockReset();
+    userDisciplineFindUnique.mockReset();
   });
 
   describe('create', () => {
@@ -61,10 +71,14 @@ describe('TopicsService', () => {
       findFirst.mockResolvedValue(null);
       create.mockResolvedValue(topic);
 
-      const result = await service.create('tg-1', {
-        name: 'Closures',
-        description: 'Lexical capture',
-      });
+      const result = await service.create(
+        'tg-1',
+        {
+          name: 'Closures',
+          description: 'Lexical capture',
+        },
+        superCaller,
+      );
 
       expect(create).toHaveBeenCalledWith({
         data: {
@@ -92,7 +106,7 @@ describe('TopicsService', () => {
       };
       create.mockResolvedValue({ ...topic, content });
 
-      await service.create('tg-1', { name: 'Closures', content });
+      await service.create('tg-1', { name: 'Closures', content }, superCaller);
 
       expect(create).toHaveBeenCalledWith({
         data: {
@@ -105,12 +119,34 @@ describe('TopicsService', () => {
       });
     });
 
+    it('allows PDP create in an assigned discipline', async () => {
+      topicGroupFindUnique.mockResolvedValue(topicGroup);
+      userDisciplineFindUnique.mockResolvedValue({ id: 'ud-1' });
+      findFirst.mockResolvedValue(null);
+      create.mockResolvedValue(topic);
+
+      await service.create('tg-1', { name: 'Closures' }, pdpCaller);
+
+      expect(userDisciplineFindUnique).toHaveBeenCalled();
+      expect(create).toHaveBeenCalled();
+    });
+
+    it('forbids PDP create outside assigned disciplines', async () => {
+      topicGroupFindUnique.mockResolvedValue(topicGroup);
+      userDisciplineFindUnique.mockResolvedValue(null);
+
+      await expect(
+        service.create('tg-1', { name: 'Closures' }, pdpCaller),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(create).not.toHaveBeenCalled();
+    });
+
     it('throws ConflictException when the name already exists', async () => {
       topicGroupFindUnique.mockResolvedValue(topicGroup);
       findFirst.mockResolvedValue(topic);
 
       await expect(
-        service.create('tg-1', { name: 'Closures' }),
+        service.create('tg-1', { name: 'Closures' }, superCaller),
       ).rejects.toBeInstanceOf(ConflictException);
     });
 
@@ -118,7 +154,7 @@ describe('TopicsService', () => {
       topicGroupFindUnique.mockResolvedValue(null);
 
       await expect(
-        service.create('missing', { name: 'Closures' }),
+        service.create('missing', { name: 'Closures' }, superCaller),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
   });
@@ -130,10 +166,11 @@ describe('TopicsService', () => {
       const created = [topic, { ...topic, id: 'topic-2', name: 'Promises' }];
       transaction.mockResolvedValue(created);
 
-      const result = await service.createBatch('tg-1', [
-        { name: 'Closures' },
-        { name: 'Promises', isPdp: true },
-      ]);
+      const result = await service.createBatch(
+        'tg-1',
+        [{ name: 'Closures' }, { name: 'Promises', isPdp: true }],
+        superCaller,
+      );
 
       expect(transaction).toHaveBeenCalled();
       expect(result).toEqual(created);
@@ -143,10 +180,11 @@ describe('TopicsService', () => {
       topicGroupFindUnique.mockResolvedValue(topicGroup);
 
       await expect(
-        service.createBatch('tg-1', [
-          { name: 'Closures' },
-          { name: 'Closures' },
-        ]),
+        service.createBatch(
+          'tg-1',
+          [{ name: 'Closures' }, { name: 'Closures' }],
+          superCaller,
+        ),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(transaction).not.toHaveBeenCalled();
     });
@@ -156,7 +194,7 @@ describe('TopicsService', () => {
       findFirst.mockResolvedValue(topic);
 
       await expect(
-        service.createBatch('tg-1', [{ name: 'Closures' }]),
+        service.createBatch('tg-1', [{ name: 'Closures' }], superCaller),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(transaction).not.toHaveBeenCalled();
     });
@@ -196,12 +234,17 @@ describe('TopicsService', () => {
   describe('update', () => {
     it('updates fields and can clear content', async () => {
       findUnique.mockResolvedValue(topic);
+      topicGroupFindUnique.mockResolvedValue(topicGroup);
       update.mockResolvedValue({ ...topic, content: null, isPdp: true });
 
-      const result = await service.update('topic-1', {
-        isPdp: true,
-        content: null,
-      });
+      const result = await service.update(
+        'topic-1',
+        {
+          isPdp: true,
+          content: null,
+        },
+        superCaller,
+      );
 
       expect(update).toHaveBeenCalledWith({
         where: { id: 'topic-1' },
@@ -218,14 +261,17 @@ describe('TopicsService', () => {
 
     it('checks name uniqueness when moving topic groups', async () => {
       findUnique.mockResolvedValue(topic);
-      topicGroupFindUnique.mockResolvedValue({
-        ...topicGroup,
-        id: 'tg-2',
-      });
+      topicGroupFindUnique
+        .mockResolvedValueOnce(topicGroup)
+        .mockResolvedValueOnce({
+          ...topicGroup,
+          id: 'tg-2',
+          disciplineId: 'disc-1',
+        });
       findFirst.mockResolvedValue(null);
       update.mockResolvedValue({ ...topic, topicGroupId: 'tg-2' });
 
-      await service.update('topic-1', { topicGroupId: 'tg-2' });
+      await service.update('topic-1', { topicGroupId: 'tg-2' }, superCaller);
 
       expect(topicGroupFindUnique).toHaveBeenCalledWith({
         where: { id: 'tg-2' },
@@ -233,12 +279,24 @@ describe('TopicsService', () => {
       expect(findFirst).toHaveBeenCalled();
     });
 
+    it('forbids PDP update outside assigned disciplines', async () => {
+      findUnique.mockResolvedValue(topic);
+      topicGroupFindUnique.mockResolvedValue(topicGroup);
+      userDisciplineFindUnique.mockResolvedValue(null);
+
+      await expect(
+        service.update('topic-1', { name: 'Promises' }, pdpCaller),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(update).not.toHaveBeenCalled();
+    });
+
     it('throws ConflictException on name clash', async () => {
       findUnique.mockResolvedValue(topic);
+      topicGroupFindUnique.mockResolvedValue(topicGroup);
       findFirst.mockResolvedValue({ ...topic, id: 'topic-2' });
 
       await expect(
-        service.update('topic-1', { name: 'Promises' }),
+        service.update('topic-1', { name: 'Promises' }, superCaller),
       ).rejects.toBeInstanceOf(ConflictException);
     });
   });
@@ -246,17 +304,29 @@ describe('TopicsService', () => {
   describe('remove', () => {
     it('deletes the topic', async () => {
       findUnique.mockResolvedValue(topic);
+      topicGroupFindUnique.mockResolvedValue(topicGroup);
       deleteFn.mockResolvedValue(topic);
 
-      await service.remove('topic-1');
+      await service.remove('topic-1', superCaller);
 
       expect(deleteFn).toHaveBeenCalledWith({ where: { id: 'topic-1' } });
+    });
+
+    it('forbids PDP delete outside assigned disciplines', async () => {
+      findUnique.mockResolvedValue(topic);
+      topicGroupFindUnique.mockResolvedValue(topicGroup);
+      userDisciplineFindUnique.mockResolvedValue(null);
+
+      await expect(service.remove('topic-1', pdpCaller)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(deleteFn).not.toHaveBeenCalled();
     });
 
     it('throws NotFoundException when missing', async () => {
       findUnique.mockResolvedValue(null);
 
-      await expect(service.remove('missing')).rejects.toBeInstanceOf(
+      await expect(service.remove('missing', superCaller)).rejects.toBeInstanceOf(
         NotFoundException,
       );
     });

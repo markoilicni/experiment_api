@@ -7,6 +7,7 @@ import {
   ParseArrayPipe,
   Patch,
   Post,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -14,6 +15,7 @@ import {
   ApiBody,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiTags,
@@ -26,6 +28,10 @@ import { CreateTopicDto } from './dto/create-topic.dto.js';
 import { UpdateTopicDto } from './dto/update-topic.dto.js';
 import { TopicsService } from './topics.service.js';
 
+type AuthRequest = {
+  user: { id: string; username: string; role: Role };
+};
+
 @ApiTags('topics')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -34,27 +40,34 @@ export class TopicsController {
   constructor(private readonly topicsService: TopicsService) {}
 
   @Post('topic-groups/:topicGroupId/topics')
-  @Roles(Role.SUPER)
+  @Roles(Role.SUPER, Role.PDP)
   @ApiCreatedResponse({ description: 'Topic created' })
   @ApiNotFoundResponse({ description: 'Topic group not found' })
+  @ApiForbiddenResponse({
+    description: 'PDP writing outside their assigned disciplines',
+  })
   @ApiConflictResponse({
     description: 'Topic name already exists in this topic group',
   })
   create(
     @Param('topicGroupId') topicGroupId: string,
     @Body() dto: CreateTopicDto,
+    @Req() req: AuthRequest,
   ) {
-    return this.topicsService.create(topicGroupId, dto);
+    return this.topicsService.create(topicGroupId, dto, req.user);
   }
 
   @Post('topic-groups/:topicGroupId/topics/batch')
-  @Roles(Role.SUPER)
+  @Roles(Role.SUPER, Role.PDP)
   @ApiBody({ type: CreateTopicDto, isArray: true })
   @ApiCreatedResponse({
     description:
       'Topics created in one transaction. Rejects the whole batch with 409 if any name collides in the group or within the batch.',
   })
   @ApiNotFoundResponse({ description: 'Topic group not found' })
+  @ApiForbiddenResponse({
+    description: 'PDP writing outside their assigned disciplines',
+  })
   @ApiConflictResponse({
     description: 'Topic name already exists in this topic group',
   })
@@ -68,8 +81,9 @@ export class TopicsController {
       }),
     )
     dtos: CreateTopicDto[],
+    @Req() req: AuthRequest,
   ) {
-    return this.topicsService.createBatch(topicGroupId, dtos);
+    return this.topicsService.createBatch(topicGroupId, dtos, req.user);
   }
 
   @Get('topic-groups/:topicGroupId/topics')
@@ -90,21 +104,31 @@ export class TopicsController {
   }
 
   @Patch('topics/:id')
-  @Roles(Role.SUPER)
+  @Roles(Role.SUPER, Role.PDP)
   @ApiOkResponse({ description: 'Topic updated' })
   @ApiNotFoundResponse({ description: 'Topic or topic group not found' })
+  @ApiForbiddenResponse({
+    description: 'PDP writing outside their assigned disciplines',
+  })
   @ApiConflictResponse({
     description: 'Topic name already exists in this topic group',
   })
-  update(@Param('id') id: string, @Body() dto: UpdateTopicDto) {
-    return this.topicsService.update(id, dto);
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateTopicDto,
+    @Req() req: AuthRequest,
+  ) {
+    return this.topicsService.update(id, dto, req.user);
   }
 
   @Delete('topics/:id')
-  @Roles(Role.SUPER)
+  @Roles(Role.SUPER, Role.PDP)
   @ApiOkResponse({ description: 'Topic deleted' })
   @ApiNotFoundResponse({ description: 'Topic not found' })
-  remove(@Param('id') id: string) {
-    return this.topicsService.remove(id);
+  @ApiForbiddenResponse({
+    description: 'PDP writing outside their assigned disciplines',
+  })
+  remove(@Param('id') id: string, @Req() req: AuthRequest) {
+    return this.topicsService.remove(id, req.user);
   }
 }

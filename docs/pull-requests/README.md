@@ -24,3 +24,4 @@ Each merged pull request keeps its description here, in `docs/pull-requests/`. T
 | [#39](https://github.com/markoilicni/experiment_api/pull/39) | [User-discipline access for MANAGER/PDP and mainDiscipline on users](0039-user-discipline-access.md) |
 | [#40](https://github.com/markoilicni/experiment_api/pull/40) | [Add Topic CRUD with content JSON, isPdp, and batch create](0040-topic-crud.md) |
 | [#43](https://github.com/markoilicni/experiment_api/pull/43) | [Redefine topic content schema and fill templates](0043-topic-content-schema.md) |
+| [#44](https://github.com/markoilicni/experiment_api/pull/44) | [PDP write access for topic groups and topics in own disciplines](0044-pdp-topic-catalog-writes.md) |
