@@ -80,11 +80,15 @@ model Topic {
   id           String      @id @default(cuid())
   name         String
   description  String?
+  isPdp        Boolean     @default(false)
+  content      Json?
   topicGroupId String
   topicGroup   TopicGroup  @relation(fields: [topicGroupId], references: [id])
   users        UserTopic[]
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
+
+  @@unique([topicGroupId, name])
 }
 
 model UserTopic {
