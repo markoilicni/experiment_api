@@ -27,4 +27,4 @@ Each merged pull request keeps its description here, in `docs/pull-requests/`. T
 | [#45](https://github.com/markoilicni/experiment_api/pull/45) | [PDP write access for topic groups and topics in own disciplines](0045-pdp-topic-catalog-writes.md) |
 | [#46](https://github.com/markoilicni/experiment_api/pull/46) | [Topic needsContentUpdate and contentUpdateNote](0046-topic-content-update-flags.md) |
 | [#47](https://github.com/markoilicni/experiment_api/pull/47) | [Polymorphic comments (topics first)](0047-polymorphic-comments.md) |
-| [#48](https://github.com/markoilicni/experiment_api/pull/48) | [Shared topic catalog and curriculum links](0048-shared-curriculum-model.md) |
+| [#49](https://github.com/markoilicni/experiment_api/pull/49) | [Shared topic catalog and curriculum links](0049-shared-curriculum-model.md) |

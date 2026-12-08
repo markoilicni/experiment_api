@@ -1,6 +1,6 @@
 # Shared topic catalog and curriculum links
 
-[Pull request #48](https://github.com/markoilicni/experiment_api/pull/48)
+[Pull request #49](https://github.com/markoilicni/experiment_api/pull/49)
 
 ## Summary
 
