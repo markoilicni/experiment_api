@@ -44,13 +44,14 @@ model User {
 }
 
 model Discipline {
-  id          String           @id @default(cuid())
-  name        String           @unique
-  description String
-  topicGroups TopicGroup[]
-  users       UserDiscipline[]
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  id              String                      @id @default(cuid())
+  name            String                      @unique
+  description     String
+  topicGroups     DisciplineTopicGroup[]
+  topicExclusions TopicDisciplineExclusion[]
+  users           UserDiscipline[]
+  createdAt       DateTime                    @default(now())
+  updatedAt       DateTime                    @updatedAt
 }
 
 model UserDiscipline {
@@ -68,34 +69,58 @@ model UserDiscipline {
 }
 
 model TopicGroup {
+  id          String                 @id @default(cuid())
+  name        String                 @unique
+  description String?
+  topics      Topic[]
+  disciplines DisciplineTopicGroup[]
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+}
+
+model DisciplineTopicGroup {
   id           String     @id @default(cuid())
-  name         String
-  description  String?
-  isPdp        Boolean    @default(false)
   disciplineId String
-  discipline   Discipline @relation(fields: [disciplineId], references: [id])
-  topics       Topic[]
+  topicGroupId String
+  maxLevel     Int?
+  isPdp        Boolean    @default(false)
+  discipline   Discipline @relation(fields: [disciplineId], references: [id], onDelete: Cascade)
+  topicGroup   TopicGroup @relation(fields: [topicGroupId], references: [id], onDelete: Restrict)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  @@unique([disciplineId, name])
+  @@unique([disciplineId, topicGroupId])
 }
 
 model Topic {
-  id                 String      @id @default(cuid())
+  id                 String                      @id @default(cuid())
   name               String
   description        String?
-  isPdp              Boolean     @default(false)
+  level              Int
+  isPdp              Boolean                     @default(false)
   content            Json?
-  needsContentUpdate Boolean     @default(false)
+  needsContentUpdate Boolean                     @default(false)
   contentUpdateNote  String?
   topicGroupId       String
-  topicGroup         TopicGroup  @relation(fields: [topicGroupId], references: [id])
+  topicGroup         TopicGroup                  @relation(fields: [topicGroupId], references: [id])
   users              UserTopic[]
-  createdAt          DateTime    @default(now())
-  updatedAt          DateTime    @updatedAt
+  exclusions         TopicDisciplineExclusion[]
+  createdAt          DateTime                    @default(now())
+  updatedAt          DateTime                    @updatedAt
 
   @@unique([topicGroupId, name])
+}
+
+model TopicDisciplineExclusion {
+  id           String     @id @default(cuid())
+  disciplineId String
+  topicId      String
+  discipline   Discipline @relation(fields: [disciplineId], references: [id], onDelete: Cascade)
+  topic        Topic      @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([disciplineId, topicId])
 }
 
 model UserTopic {

@@ -153,11 +153,14 @@ Implementation note: resolve visible user IDs by walking the manager tree (app-l
 
 ### AD-08 — Discipline / topic structure
 
-| Choice | **Strict tree:** Discipline → TopicGroup → Topic |
+| Choice | **Shared catalog + curriculum links:** TopicGroup / Topic catalog; Discipline ↔ TopicGroup via `DisciplineTopicGroup` |
 | --- | --- |
-| Why | Simpler admin UX and permissions; matches phase 1 learning scope |
+| Why | HTML/CSS/JS (and similar) are largely shared across Frontend, Node, PHP with different depth; cloning groups duplicates topics |
 
-A topic belongs to **one** topic group; a topic group belongs to **one** discipline.
+- A topic belongs to **one** topic group (catalog).
+- A topic group may be linked to **many** disciplines through `DisciplineTopicGroup` (`maxLevel?`, **`isPdp`** on the join — not on `TopicGroup`).
+- Each topic has required **`level`** (1–7). Effective topics for a discipline: linked group, `level <= maxLevel` (`null` maxLevel = all), minus `TopicDisciplineExclusion`.
+- Topic’s own **`isPdp`** remains a catalog flag on `Topic`.
 
 ---
 
@@ -236,16 +239,25 @@ User
 
 Discipline
   - name, description
-  - topicGroups[]
+  - disciplineTopicGroups[] (curriculum links)
+  - topicExclusions[]
 
-TopicGroup
-  - name
-  - disciplineId
+TopicGroup (shared catalog)
+  - name (unique globally), description
   - topics[]
+  - disciplines[] (via DisciplineTopicGroup)
+
+DisciplineTopicGroup
+  - disciplineId, topicGroupId
+  - maxLevel?, isPdp
 
 Topic
-  - name, description
+  - name, description, level (1–7), isPdp?
   - topicGroupId
+  - exclusions[]
+
+TopicDisciplineExclusion
+  - disciplineId, topicId
 
 UserTopic
   - userId, topicId

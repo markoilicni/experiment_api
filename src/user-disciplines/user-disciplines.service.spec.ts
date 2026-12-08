@@ -48,6 +48,9 @@ describe('UserDisciplinesService', () => {
   const updateMany = vi.fn();
   const deleteFn = vi.fn();
   const userTopicDeleteMany = vi.fn();
+  const userTopicFindMany = vi.fn();
+  const linkFindMany = vi.fn();
+  const exclusionFindMany = vi.fn();
 
   const service = new UserDisciplinesService({
     user: { findUnique: userFindUnique },
@@ -64,16 +67,25 @@ describe('UserDisciplinesService', () => {
     },
     userTopic: {
       deleteMany: userTopicDeleteMany,
+      findMany: userTopicFindMany,
     },
     $transaction: async (fn: (tx: unknown) => Promise<unknown>) =>
       fn({
         userDiscipline: {
+          findMany,
           updateMany,
           update,
           delete: deleteFn,
         },
         userTopic: {
+          findMany: userTopicFindMany,
           deleteMany: userTopicDeleteMany,
+        },
+        disciplineTopicGroup: {
+          findMany: linkFindMany,
+        },
+        topicDisciplineExclusion: {
+          findMany: exclusionFindMany,
         },
       }),
   } as unknown as PrismaService);
@@ -90,6 +102,9 @@ describe('UserDisciplinesService', () => {
     updateMany.mockReset();
     deleteFn.mockReset();
     userTopicDeleteMany.mockReset();
+    userTopicFindMany.mockReset();
+    linkFindMany.mockReset();
+    exclusionFindMany.mockReset();
   });
 
   describe('findAll', () => {
@@ -446,11 +461,20 @@ describe('UserDisciplinesService', () => {
   });
 
   describe('remove', () => {
-    it('removes a non-main assignment and its skill rows', async () => {
+    it('removes a non-main assignment and skills not kept by remaining disciplines', async () => {
       userFindUnique.mockResolvedValue(user);
       disciplineFindUnique.mockResolvedValue(discipline);
       findUnique.mockResolvedValue({ ...assignment, isMain: false });
-      userTopicDeleteMany.mockResolvedValue({ count: 2 });
+      findMany.mockResolvedValue([]);
+      userTopicFindMany.mockResolvedValue([
+        {
+          topicId: 'topic-1',
+          topic: { topicGroupId: 'tg-1', level: 2 },
+        },
+      ]);
+      linkFindMany.mockResolvedValue([]);
+      exclusionFindMany.mockResolvedValue([]);
+      userTopicDeleteMany.mockResolvedValue({ count: 1 });
       deleteFn.mockResolvedValue(assignment);
 
       await service.remove('user-1', 'disc-1', {
@@ -461,7 +485,7 @@ describe('UserDisciplinesService', () => {
       expect(userTopicDeleteMany).toHaveBeenCalledWith({
         where: {
           userId: 'user-1',
-          topic: { topicGroup: { disciplineId: 'disc-1' } },
+          topicId: { in: ['topic-1'] },
         },
       });
       expect(deleteFn).toHaveBeenCalledWith({ where: { id: 'ud-1' } });

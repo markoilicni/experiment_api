@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
+import { findEffectiveDisciplineIdsForTopic } from '../disciplines/curriculum-visibility.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ListUserTopicsQueryDto } from './dto/list-user-topics-query.dto.js';
 import { SetUserTopicDto } from './dto/set-user-topic.dto.js';
@@ -27,21 +28,38 @@ export class UserTopicsService {
     await this.ensureUserExists(userId);
     this.assertCanRead(userId, caller);
 
-    return this.prisma.userTopic.findMany({
+    if (!query.disciplineId) {
+      return this.prisma.userTopic.findMany({
+        where: {
+          userId,
+          checked: true,
+        },
+        include: skillInclude,
+        orderBy: { createdAt: 'asc' },
+      });
+    }
+
+    const skills = await this.prisma.userTopic.findMany({
       where: {
         userId,
         checked: true,
-        ...(query.disciplineId
-          ? {
-              topic: {
-                topicGroup: { disciplineId: query.disciplineId },
-              },
-            }
-          : {}),
       },
       include: skillInclude,
       orderBy: { createdAt: 'asc' },
     });
+
+    const matching: typeof skills = [];
+    for (const skill of skills) {
+      const effective = await findEffectiveDisciplineIdsForTopic(
+        this.prisma,
+        skill.topic,
+        [query.disciplineId],
+      );
+      if (effective.length > 0) {
+        matching.push(skill);
+      }
+    }
+    return matching;
   }
 
   async set(
@@ -60,19 +78,29 @@ export class UserTopicsService {
       throw new NotFoundException(`Topic ${topicId} not found`);
     }
 
-    const disciplineId = topic.topicGroup.disciplineId;
-    const assignment = await this.prisma.userDiscipline.findUnique({
-      where: {
-        userId_disciplineId: { userId, disciplineId },
-      },
+    const assignments = await this.prisma.userDiscipline.findMany({
+      where: { userId },
     });
-    if (!assignment) {
+    const assignmentDisciplineIds = assignments.map((row) => row.disciplineId);
+
+    const effectiveDisciplineIds = await findEffectiveDisciplineIdsForTopic(
+      this.prisma,
+      topic,
+      assignmentDisciplineIds,
+    );
+    if (effectiveDisciplineIds.length === 0) {
       throw new ConflictException(
         'Topic does not belong to a discipline assigned to this user',
       );
     }
 
-    this.assertCanWrite(userId, caller, assignment.locked);
+    const matchingAssignments = assignments.filter((row) =>
+      effectiveDisciplineIds.includes(row.disciplineId),
+    );
+    const unlocked = matchingAssignments.some((row) => !row.locked);
+    const allLocked = matchingAssignments.every((row) => row.locked);
+
+    this.assertCanWrite(userId, caller, allLocked && !unlocked);
 
     if (dto.checked) {
       return this.prisma.userTopic.upsert({

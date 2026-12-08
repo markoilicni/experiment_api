@@ -33,52 +33,39 @@ type AuthRequest = {
 @ApiTags('topic-groups')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Controller()
+@Controller('topic-groups')
 export class TopicGroupsController {
   constructor(private readonly topicGroupsService: TopicGroupsService) {}
 
-  @Post('disciplines/:disciplineId/topic-groups')
-  @Roles(Role.SUPER, Role.PDP)
-  @ApiCreatedResponse({ description: 'Topic group created' })
-  @ApiNotFoundResponse({ description: 'Discipline not found' })
-  @ApiForbiddenResponse({
-    description: 'PDP writing outside their assigned disciplines',
-  })
-  @ApiConflictResponse({
-    description: 'Topic group name already exists in this discipline',
-  })
-  create(
-    @Param('disciplineId') disciplineId: string,
-    @Body() dto: CreateTopicGroupDto,
-    @Req() req: AuthRequest,
-  ) {
-    return this.topicGroupsService.create(disciplineId, dto, req.user);
+  @Post()
+  @Roles(Role.SUPER)
+  @ApiCreatedResponse({ description: 'Shared topic group created' })
+  @ApiConflictResponse({ description: 'Topic group name already exists' })
+  create(@Body() dto: CreateTopicGroupDto, @Req() req: AuthRequest) {
+    return this.topicGroupsService.create(dto, req.user);
   }
 
-  @Get('disciplines/:disciplineId/topic-groups')
-  @ApiOkResponse({ description: 'List topic groups for a discipline' })
-  @ApiNotFoundResponse({ description: 'Discipline not found' })
-  findAll(@Param('disciplineId') disciplineId: string) {
-    return this.topicGroupsService.findAll(disciplineId);
+  @Get()
+  @ApiOkResponse({ description: 'List all shared topic groups' })
+  findAll() {
+    return this.topicGroupsService.findAll();
   }
 
-  @Get('topic-groups/:id')
+  @Get(':id')
   @ApiOkResponse({ description: 'Get topic group by id' })
   @ApiNotFoundResponse({ description: 'Topic group not found' })
   findOne(@Param('id') id: string) {
     return this.topicGroupsService.findOne(id);
   }
 
-  @Patch('topic-groups/:id')
+  @Patch(':id')
   @Roles(Role.SUPER, Role.PDP)
   @ApiOkResponse({ description: 'Topic group updated' })
-  @ApiNotFoundResponse({ description: 'Topic group or discipline not found' })
+  @ApiNotFoundResponse({ description: 'Topic group not found' })
   @ApiForbiddenResponse({
-    description: 'PDP writing outside their assigned disciplines',
+    description: 'PDP writing a group not linked to their disciplines',
   })
-  @ApiConflictResponse({
-    description: 'Topic group name already exists in this discipline',
-  })
+  @ApiConflictResponse({ description: 'Topic group name already exists' })
   update(
     @Param('id') id: string,
     @Body() dto: UpdateTopicGroupDto,
@@ -87,15 +74,15 @@ export class TopicGroupsController {
     return this.topicGroupsService.update(id, dto, req.user);
   }
 
-  @Delete('topic-groups/:id')
+  @Delete(':id')
   @Roles(Role.SUPER, Role.PDP)
   @ApiOkResponse({ description: 'Topic group deleted' })
   @ApiNotFoundResponse({ description: 'Topic group not found' })
   @ApiForbiddenResponse({
-    description: 'PDP writing outside their assigned disciplines',
+    description: 'PDP writing a group not linked to their disciplines',
   })
   @ApiConflictResponse({
-    description: 'Cannot delete topic group with existing topics',
+    description: 'Cannot delete topic group with topics or discipline links',
   })
   remove(@Param('id') id: string, @Req() req: AuthRequest) {
     return this.topicGroupsService.remove(id, req.user);

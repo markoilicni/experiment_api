@@ -18,7 +18,7 @@ describe('DisciplinesService', () => {
   const create = vi.fn();
   const update = vi.fn();
   const deleteFn = vi.fn();
-  const topicGroupCount = vi.fn();
+  const linkCount = vi.fn();
   const userDisciplineCount = vi.fn();
 
   const service = new DisciplinesService({
@@ -30,8 +30,8 @@ describe('DisciplinesService', () => {
       update,
       delete: deleteFn,
     },
-    topicGroup: {
-      count: topicGroupCount,
+    disciplineTopicGroup: {
+      count: linkCount,
     },
     userDiscipline: {
       count: userDisciplineCount,
@@ -45,7 +45,7 @@ describe('DisciplinesService', () => {
     create.mockReset();
     update.mockReset();
     deleteFn.mockReset();
-    topicGroupCount.mockReset();
+    linkCount.mockReset();
     userDisciplineCount.mockReset();
   });
 
@@ -136,10 +136,10 @@ describe('DisciplinesService', () => {
   });
 
   describe('remove', () => {
-    it('removes discipline when no children or assignments exist', async () => {
+    it('removes discipline when no links or assignments exist', async () => {
       findUnique.mockResolvedValue(discipline);
       userDisciplineCount.mockResolvedValue(0);
-      topicGroupCount.mockResolvedValue(0);
+      linkCount.mockResolvedValue(0);
       deleteFn.mockResolvedValue(discipline);
 
       await service.remove('disc-1');
@@ -153,13 +153,13 @@ describe('DisciplinesService', () => {
 
       await expect(service.remove('disc-1')).rejects.toThrow(ConflictException);
       expect(deleteFn).not.toHaveBeenCalled();
-      expect(topicGroupCount).not.toHaveBeenCalled();
+      expect(linkCount).not.toHaveBeenCalled();
     });
 
-    it('throws ConflictException when topic groups exist', async () => {
+    it('throws ConflictException when topic groups are linked', async () => {
       findUnique.mockResolvedValue(discipline);
       userDisciplineCount.mockResolvedValue(0);
-      topicGroupCount.mockResolvedValue(1);
+      linkCount.mockResolvedValue(1);
 
       await expect(service.remove('disc-1')).rejects.toThrow(ConflictException);
       expect(deleteFn).not.toHaveBeenCalled();

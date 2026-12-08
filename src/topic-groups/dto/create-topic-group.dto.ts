@@ -1,14 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsOptional, IsString, MinLength } from 'class-validator';
 
 export class CreateTopicGroupDto {
-  @ApiProperty({ example: 'Algebra' })
+  @ApiProperty({ example: 'JavaScript' })
   @IsString()
   @MinLength(1)
   name: string;
 
-  @ApiPropertyOptional({ example: false, default: false })
+  @ApiPropertyOptional({ example: 'Shared language fundamentals' })
   @IsOptional()
-  @IsBoolean()
-  isPdp?: boolean;
+  @IsString()
+  description?: string;
 }
