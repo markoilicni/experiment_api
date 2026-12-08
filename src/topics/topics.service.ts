@@ -6,10 +6,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
-import {
-  assertDisciplineWriteAccess,
-  type CatalogWriter,
-} from '../disciplines/assert-discipline-write-access.js';
+import { type CatalogWriter } from '../disciplines/assert-discipline-write-access.js';
+import { assertTopicGroupWriteAccess } from '../disciplines/assert-topic-group-write-access.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTopicDto } from './dto/create-topic.dto.js';
 import { TopicContentDto } from './dto/topic-content.dto.js';
@@ -37,6 +35,7 @@ function touchesCatalogFields(dto: UpdateTopicDto): boolean {
   return (
     dto.name !== undefined ||
     dto.description !== undefined ||
+    dto.level !== undefined ||
     dto.isPdp !== undefined ||
     dto.topicGroupId !== undefined ||
     dto.content !== undefined
@@ -80,18 +79,15 @@ export class TopicsService {
     dto: CreateTopicDto,
     caller: CatalogWriter,
   ) {
-    const topicGroup = await this.ensureTopicGroupExists(topicGroupId);
-    await assertDisciplineWriteAccess(
-      this.prisma,
-      topicGroup.disciplineId,
-      caller,
-    );
+    await this.ensureTopicGroupExists(topicGroupId);
+    await assertTopicGroupWriteAccess(this.prisma, topicGroupId, caller);
     await this.ensureNameAvailable(topicGroupId, dto.name);
 
     return this.prisma.topic.create({
       data: {
         name: dto.name,
         description: dto.description,
+        level: dto.level,
         isPdp: dto.isPdp ?? false,
         content: toJsonValue(dto.content),
         topicGroupId,
@@ -104,12 +100,8 @@ export class TopicsService {
     dtos: CreateTopicDto[],
     caller: CatalogWriter,
   ) {
-    const topicGroup = await this.ensureTopicGroupExists(topicGroupId);
-    await assertDisciplineWriteAccess(
-      this.prisma,
-      topicGroup.disciplineId,
-      caller,
-    );
+    await this.ensureTopicGroupExists(topicGroupId);
+    await assertTopicGroupWriteAccess(this.prisma, topicGroupId, caller);
 
     const names = dtos.map((dto) => dto.name);
     if (new Set(names).size !== names.length) {
@@ -128,6 +120,7 @@ export class TopicsService {
           data: {
             name: dto.name,
             description: dto.description,
+            level: dto.level,
             isPdp: dto.isPdp ?? false,
             content: toJsonValue(dto.content),
             topicGroupId,
@@ -187,23 +180,15 @@ export class TopicsService {
       });
     }
 
-    const currentGroup = await this.ensureTopicGroupExists(topic.topicGroupId);
-    await assertDisciplineWriteAccess(
-      this.prisma,
-      currentGroup.disciplineId,
-      caller,
-    );
+    await this.ensureTopicGroupExists(topic.topicGroupId);
+    await assertTopicGroupWriteAccess(this.prisma, topic.topicGroupId, caller);
 
     const topicGroupId = dto.topicGroupId ?? topic.topicGroupId;
     const name = dto.name ?? topic.name;
 
     if (topicGroupId !== topic.topicGroupId) {
-      const nextGroup = await this.ensureTopicGroupExists(topicGroupId);
-      await assertDisciplineWriteAccess(
-        this.prisma,
-        nextGroup.disciplineId,
-        caller,
-      );
+      await this.ensureTopicGroupExists(topicGroupId);
+      await assertTopicGroupWriteAccess(this.prisma, topicGroupId, caller);
     }
 
     if (name !== topic.name || topicGroupId !== topic.topicGroupId) {
@@ -215,6 +200,7 @@ export class TopicsService {
       data: {
         name: dto.name,
         description: dto.description,
+        level: dto.level,
         isPdp: dto.isPdp,
         topicGroupId: dto.topicGroupId,
         ...(dto.content !== undefined
@@ -227,12 +213,8 @@ export class TopicsService {
 
   async remove(id: string, caller: CatalogWriter) {
     const topic = await this.findOne(id);
-    const topicGroup = await this.ensureTopicGroupExists(topic.topicGroupId);
-    await assertDisciplineWriteAccess(
-      this.prisma,
-      topicGroup.disciplineId,
-      caller,
-    );
+    await this.ensureTopicGroupExists(topic.topicGroupId);
+    await assertTopicGroupWriteAccess(this.prisma, topic.topicGroupId, caller);
     await this.prisma.topic.delete({ where: { id } });
   }
 

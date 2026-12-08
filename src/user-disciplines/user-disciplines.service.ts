@@ -142,12 +142,63 @@ export class UserDisciplinesService {
     }
 
     await this.prisma.$transaction(async (tx) => {
-      await tx.userTopic.deleteMany({
-        where: {
-          userId,
-          topic: { topicGroup: { disciplineId } },
-        },
+      const remainingDisciplineIds = (
+        await tx.userDiscipline.findMany({
+          where: { userId, NOT: { disciplineId } },
+          select: { disciplineId: true },
+        })
+      ).map((row) => row.disciplineId);
+
+      const skills = await tx.userTopic.findMany({
+        where: { userId },
+        include: { topic: true },
       });
+
+      const topicIdsToDelete: string[] = [];
+      for (const skill of skills) {
+        if (remainingDisciplineIds.length === 0) {
+          topicIdsToDelete.push(skill.topicId);
+          continue;
+        }
+
+        const links = await tx.disciplineTopicGroup.findMany({
+          where: {
+            topicGroupId: skill.topic.topicGroupId,
+            disciplineId: { in: remainingDisciplineIds },
+          },
+        });
+        const exclusions = await tx.topicDisciplineExclusion.findMany({
+          where: {
+            topicId: skill.topicId,
+            disciplineId: { in: remainingDisciplineIds },
+          },
+        });
+        const excluded = new Set(exclusions.map((row) => row.disciplineId));
+
+        const stillEffective = links.some((link) => {
+          if (excluded.has(link.disciplineId)) {
+            return false;
+          }
+          if (link.maxLevel != null && skill.topic.level > link.maxLevel) {
+            return false;
+          }
+          return true;
+        });
+
+        if (!stillEffective) {
+          topicIdsToDelete.push(skill.topicId);
+        }
+      }
+
+      if (topicIdsToDelete.length > 0) {
+        await tx.userTopic.deleteMany({
+          where: {
+            userId,
+            topicId: { in: topicIdsToDelete },
+          },
+        });
+      }
+
       await tx.userDiscipline.delete({ where: { id: assignment.id } });
     });
   }

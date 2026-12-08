@@ -2,8 +2,11 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsBoolean,
+  IsInt,
   IsOptional,
   IsString,
+  Max,
+  Min,
   MinLength,
   ValidateNested,
 } from 'class-validator';
@@ -23,6 +26,13 @@ export class UpdateTopicDto {
   @IsOptional()
   @IsString()
   description?: string | null;
+
+  @ApiPropertyOptional({ example: 3, minimum: 1, maximum: 7 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(7)
+  level?: number;
 
   @ApiPropertyOptional({ example: false })
   @IsOptional()

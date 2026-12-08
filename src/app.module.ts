@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module.js';
 import { CommentsModule } from './comments/comments.module.js';
+import { DisciplineTopicGroupsModule } from './discipline-topic-groups/discipline-topic-groups.module.js';
 import { DisciplinesModule } from './disciplines/disciplines.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { TopicGroupsModule } from './topic-groups/topic-groups.module.js';
@@ -18,6 +19,7 @@ import { UsersModule } from './users/users.module.js';
     AuthModule,
     DisciplinesModule,
     TopicGroupsModule,
+    DisciplineTopicGroupsModule,
     TopicsModule,
     UserDisciplinesModule,
     UserTopicsModule,

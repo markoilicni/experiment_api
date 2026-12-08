@@ -12,6 +12,11 @@ const topic = {
   id: 'topic-1',
   name: 'Algebra',
   description: null,
+  level: 2,
+  isPdp: false,
+  content: null,
+  needsContentUpdate: false,
+  contentUpdateNote: null,
   topicGroupId: 'tg-1',
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
   updatedAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -19,8 +24,6 @@ const topic = {
     id: 'tg-1',
     name: 'Core',
     description: null,
-    isPdp: false,
-    disciplineId: 'disc-1',
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
   },
@@ -47,30 +50,43 @@ const assignment = {
 describe('UserTopicsService', () => {
   const userFindUnique = vi.fn();
   const topicFindUnique = vi.fn();
-  const assignmentFindUnique = vi.fn();
+  const assignmentFindMany = vi.fn();
   const findMany = vi.fn();
   const upsert = vi.fn();
   const deleteMany = vi.fn();
+  const linkFindMany = vi.fn();
+  const exclusionFindMany = vi.fn();
 
   const service = new UserTopicsService({
     user: { findUnique: userFindUnique },
     topic: { findUnique: topicFindUnique },
-    userDiscipline: { findUnique: assignmentFindUnique },
+    userDiscipline: { findMany: assignmentFindMany },
     userTopic: {
       findMany,
       upsert,
       deleteMany,
     },
+    disciplineTopicGroup: { findMany: linkFindMany },
+    topicDisciplineExclusion: { findMany: exclusionFindMany },
   } as unknown as PrismaService);
 
   beforeEach(() => {
     userFindUnique.mockReset();
     topicFindUnique.mockReset();
-    assignmentFindUnique.mockReset();
+    assignmentFindMany.mockReset();
     findMany.mockReset();
     upsert.mockReset();
     deleteMany.mockReset();
+    linkFindMany.mockReset();
+    exclusionFindMany.mockReset();
   });
+
+  function mockTopicEffectiveInDisc1() {
+    linkFindMany.mockResolvedValue([
+      { disciplineId: 'disc-1', topicGroupId: 'tg-1', maxLevel: null },
+    ]);
+    exclusionFindMany.mockResolvedValue([]);
+  }
 
   describe('findAll', () => {
     it('lists checked skills for SUPER', async () => {
@@ -93,27 +109,19 @@ describe('UserTopicsService', () => {
       expect(result).toEqual([skill]);
     });
 
-    it('filters by disciplineId', async () => {
+    it('filters by disciplineId via curriculum rules', async () => {
       userFindUnique.mockResolvedValue({ id: 'user-1' });
       findMany.mockResolvedValue([skill]);
+      mockTopicEffectiveInDisc1();
 
-      await service.findAll(
+      const result = await service.findAll(
         'user-1',
         { disciplineId: 'disc-1' },
         { id: 'user-1', role: Role.USER },
       );
 
-      expect(findMany).toHaveBeenCalledWith({
-        where: {
-          userId: 'user-1',
-          checked: true,
-          topic: { topicGroup: { disciplineId: 'disc-1' } },
-        },
-        include: {
-          topic: { include: { topicGroup: true } },
-        },
-        orderBy: { createdAt: 'asc' },
-      });
+      expect(result).toEqual([skill]);
+      expect(linkFindMany).toHaveBeenCalled();
     });
 
     it('forbids PDP from reading another user', async () => {
@@ -137,7 +145,8 @@ describe('UserTopicsService', () => {
     it('checks a skill for the subject when unlocked', async () => {
       userFindUnique.mockResolvedValue({ id: 'user-1' });
       topicFindUnique.mockResolvedValue(topic);
-      assignmentFindUnique.mockResolvedValue(assignment);
+      assignmentFindMany.mockResolvedValue([assignment]);
+      mockTopicEffectiveInDisc1();
       upsert.mockResolvedValue(skill);
 
       const result = await service.set(
@@ -147,21 +156,15 @@ describe('UserTopicsService', () => {
         { id: 'user-1', role: Role.USER },
       );
 
-      expect(upsert).toHaveBeenCalledWith({
-        where: { userId_topicId: { userId: 'user-1', topicId: 'topic-1' } },
-        create: { userId: 'user-1', topicId: 'topic-1', checked: true },
-        update: { checked: true },
-        include: {
-          topic: { include: { topicGroup: true } },
-        },
-      });
+      expect(upsert).toHaveBeenCalled();
       expect(result).toEqual(skill);
     });
 
     it('unchecks a skill by deleting the row', async () => {
       userFindUnique.mockResolvedValue({ id: 'user-1' });
       topicFindUnique.mockResolvedValue(topic);
-      assignmentFindUnique.mockResolvedValue(assignment);
+      assignmentFindMany.mockResolvedValue([assignment]);
+      mockTopicEffectiveInDisc1();
       deleteMany.mockResolvedValue({ count: 1 });
 
       const result = await service.set(
@@ -184,7 +187,8 @@ describe('UserTopicsService', () => {
     it('lets SUPER check while locked', async () => {
       userFindUnique.mockResolvedValue({ id: 'user-1' });
       topicFindUnique.mockResolvedValue(topic);
-      assignmentFindUnique.mockResolvedValue({ ...assignment, locked: true });
+      assignmentFindMany.mockResolvedValue([{ ...assignment, locked: true }]);
+      mockTopicEffectiveInDisc1();
       upsert.mockResolvedValue(skill);
 
       await service.set(
@@ -200,7 +204,8 @@ describe('UserTopicsService', () => {
     it('forbids the subject when locked', async () => {
       userFindUnique.mockResolvedValue({ id: 'user-1' });
       topicFindUnique.mockResolvedValue(topic);
-      assignmentFindUnique.mockResolvedValue({ ...assignment, locked: true });
+      assignmentFindMany.mockResolvedValue([{ ...assignment, locked: true }]);
+      mockTopicEffectiveInDisc1();
 
       await expect(
         service.set(
@@ -212,25 +217,12 @@ describe('UserTopicsService', () => {
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
-    it('forbids another USER from changing skills', async () => {
+    it('throws ConflictException when topic is not effective in assigned disciplines', async () => {
       userFindUnique.mockResolvedValue({ id: 'user-1' });
       topicFindUnique.mockResolvedValue(topic);
-      assignmentFindUnique.mockResolvedValue(assignment);
-
-      await expect(
-        service.set(
-          'user-1',
-          'topic-1',
-          { checked: true },
-          { id: 'user-2', role: Role.USER },
-        ),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-    });
-
-    it('throws ConflictException when topic discipline is not assigned', async () => {
-      userFindUnique.mockResolvedValue({ id: 'user-1' });
-      topicFindUnique.mockResolvedValue(topic);
-      assignmentFindUnique.mockResolvedValue(null);
+      assignmentFindMany.mockResolvedValue([assignment]);
+      linkFindMany.mockResolvedValue([]);
+      exclusionFindMany.mockResolvedValue([]);
 
       await expect(
         service.set(

@@ -76,13 +76,13 @@ export class DisciplinesService {
       );
     }
 
-    const topicGroupCount = await this.prisma.topicGroup.count({
+    const linkCount = await this.prisma.disciplineTopicGroup.count({
       where: { disciplineId: id },
     });
 
-    if (topicGroupCount > 0) {
+    if (linkCount > 0) {
       throw new ConflictException(
-        'Cannot delete discipline with existing topic groups',
+        'Cannot delete discipline while topic groups are linked',
       );
     }
 
