@@ -3,11 +3,11 @@
 
 PRAGMA foreign_keys=OFF;
 
--- Clear dependent rows (test data)
-DELETE FROM "UserTopic";
+-- Clear dependent rows (test data only; intentional full wipe)
+DELETE FROM "UserTopic" WHERE "id" IS NOT NULL;
 DELETE FROM "Comment" WHERE "entityType" = 'TOPIC';
-DELETE FROM "Topic";
-DELETE FROM "TopicGroup";
+DELETE FROM "Topic" WHERE "id" IS NOT NULL;
+DELETE FROM "TopicGroup" WHERE "id" IS NOT NULL;
 
 -- Recreate TopicGroup without disciplineId / isPdp; global unique name
 CREATE TABLE "new_TopicGroup" (
