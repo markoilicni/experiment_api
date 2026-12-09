@@ -1,6 +1,6 @@
 # Topic slug for Testing API bridge
 
-[Pull request #50](https://github.com/markoilicni/experiment_api/pull/50)
+[Pull request #51](https://github.com/markoilicni/experiment_api/pull/51)
 
 ## Summary
 
