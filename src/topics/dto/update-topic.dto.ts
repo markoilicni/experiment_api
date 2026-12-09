@@ -20,6 +20,15 @@ export class UpdateTopicDto {
   name?: string;
 
   @ApiPropertyOptional({
+    example: 'closures',
+    description: 'Unique kebab-case slug for Testing API tags',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  slug?: string;
+
+  @ApiPropertyOptional({
     example: 'Functions that capture their lexical scope',
     nullable: true,
   })

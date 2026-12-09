@@ -18,6 +18,16 @@ export class CreateTopicDto {
   @MinLength(1)
   name: string;
 
+  @ApiPropertyOptional({
+    example: 'closures',
+    description:
+      'Unique kebab-case slug for Testing API tags. Derived from name when omitted.',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  slug?: string;
+
   @ApiPropertyOptional({ example: 'Functions that capture their lexical scope' })
   @IsOptional()
   @IsString()

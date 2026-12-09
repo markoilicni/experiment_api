@@ -211,6 +211,8 @@ This notes file lives with the experiment workspace until the API project is cre
 | --- | --- |
 | Approach | Keep one deployable; keep module boundaries clean so CV/tests can become services later |
 
+**Update (2026-12-09):** Testing is extracted as a separate deployable [`testing_api/`](../../testing_api/docs/architecture-decisions.md). Learning remains the auth issuer; Testing validates access JWTs and uses its own database. Soft link via `Topic.slug` ↔ question tags (see AD-14).
+
 ---
 
 ### AD-13 — Phase 1 non-goals
@@ -218,9 +220,18 @@ This notes file lives with the experiment workspace until the API project is cre
 Confirmed out of scope for the first webservice slice:
 
 - CV module / CV microservice
-- Tests generation and assignment
+- Tests generation and assignment *(Testing API owns this domain going forward)*
 - SSR / hydration concerns (frontend concern)
 - Multi-tenant SaaS / complex IAM product
+
+---
+
+### AD-14 — Topic slug (Testing bridge)
+
+| Choice | Every `Topic` has a unique **`slug`** (lowercase kebab-case) |
+| --- | --- |
+| Why | Testing API must not FK into Learning topics. Related questions are discovered by tag equal to `topic.slug` |
+| Rules | Set on create (default derived from name when omitted); editable by catalog writers with global uniqueness; exposed on topic list/detail DTOs |
 
 ---
 
@@ -252,7 +263,7 @@ DisciplineTopicGroup
   - maxLevel?, isPdp
 
 Topic
-  - name, description, level (1–7), isPdp?
+  - name, slug (unique globally), description, level (1–7), isPdp?
   - topicGroupId
   - exclusions[]
 
@@ -293,3 +304,4 @@ Exact join tables and PDP ownership fields will be fixed in an API resource desi
 | 2026-09-28 | Seed SUPER user `superadmin` / `super/1234` (hashed); login endpoint design under discussion |
 | 2026-09-28 | Login: username+password, bcrypt, access default 1h (config), refresh JWT only; email flows deferred |
 | 2026-09-28 | API scaffolded under `api/` (Nest + Prisma + auth + user CRUD) |
+| 2026-12-09 | AD-14 Topic.slug; Testing API extracted as separate service (AD-12 update) |
