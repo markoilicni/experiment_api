@@ -1,4 +1,5 @@
 {
+  "summary": "Closures let a function keep using variables from the scope where it was created, even after that outer call has finished.",
   "intro": "A closure is a function bundled with the lexical environment where it was created, so it can read and update outer variables even after that outer function has returned.",
   "subtopics": [
     {

@@ -5,6 +5,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "summary",
     "intro",
     "subtopics",
     "keyTakeaways",
@@ -12,6 +13,11 @@
     "resources"
   ],
   "properties": {
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Short plain-text preview for lists and cards. One or two sentences, no Markdown."
+    },
     "intro": {
       "type": "string",
       "minLength": 1,

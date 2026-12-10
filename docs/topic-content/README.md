@@ -11,6 +11,7 @@ Canonical shape for `Topic.content` (Prisma `Json?`), validated by Nest `TopicCo
 
 ## Fields
 
+- `summary` — short plain-text preview for lists and cards (one or two sentences, no Markdown)
 - `intro` — brief what/why
 - `subtopics` — `{ title, points[] }` outline
 - `codeExamples` — optional; `[]` when N/A

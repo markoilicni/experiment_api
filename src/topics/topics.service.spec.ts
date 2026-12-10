@@ -102,6 +102,7 @@ describe('TopicsService', () => {
       topicGroupFindUnique.mockResolvedValue(topicGroup);
       findFirst.mockResolvedValue(null);
       const content = {
+        summary: 'Short preview of closures.',
         intro: 'Intro',
         subtopics: [{ title: 'Basics', points: ['A'] }],
         keyTakeaways: ['A'],
