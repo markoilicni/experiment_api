@@ -1,13 +1,16 @@
-# Add summary to topic content JSON
+# Document Markdown topic content with summary
 
 [Pull request #53](https://github.com/markoilicni/experiment_api/pull/53)
 
 ## Summary
 
-- Adds required `summary` to `TopicContent`: a short plain-text preview for lists and cards, separate from `intro`.
-- Updates `docs/topic-content` schema, example, README, and generation prompts.
+- Documents `Topic.content` as `summary`, `markdown`, and `resources`.
+- `summary` is a short plain-text preview for lists and cards.
+- `markdown` holds the lesson, including fenced code examples, with a fixed heading structure.
+- `resources` stay a separate list so they can be shown without parsing Markdown.
+- Updates schema, example, README instructions, and generation prompts.
 
 ## Behavior
 
-- New content writes must include a non-empty `summary`.
-- Existing stored content without `summary` stays unchanged until the next content write.
+- This change updates documentation only.
+- Stored content and `TopicContentDto` are unchanged until a later implementation.
