@@ -99,18 +99,34 @@ export class TopicsController {
     return this.topicsService.createBatch(topicGroupId, dtos, req.user);
   }
 
+  @Public()
   @Get('topic-groups/:topicGroupId/topics')
   @ApiOkResponse({
     description:
-      'List topics for a topic group. Sorted by isPdp desc, then createdAt desc.',
+      'List topics for a topic group (public). Sorted by isPdp desc, then createdAt desc. Full topic fields including content JSON.',
   })
   @ApiNotFoundResponse({ description: 'Topic group not found' })
   findAll(@Param('topicGroupId') topicGroupId: string) {
     return this.topicsService.findAll(topicGroupId);
   }
 
+  @Public()
+  @Get('topics/by-slug/:slug')
+  @ApiOkResponse({
+    description:
+      'Get topic by slug (public). Same fields as get-by-id, including content.',
+  })
+  @ApiNotFoundResponse({ description: 'Topic not found' })
+  findBySlug(@Param('slug') slug: string) {
+    return this.topicsService.findBySlug(slug);
+  }
+
+  @Public()
   @Get('topics/:id')
-  @ApiOkResponse({ description: 'Get topic by id' })
+  @ApiOkResponse({
+    description:
+      'Get topic by id (public). Same fields as get-by-slug, including content.',
+  })
   @ApiNotFoundResponse({ description: 'Topic not found' })
   findOne(@Param('id') id: string) {
     return this.topicsService.findOne(id);

@@ -19,6 +19,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
+import { Public } from '../auth/decorators/public.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
@@ -45,14 +46,33 @@ export class TopicGroupsController {
     return this.topicGroupsService.create(dto, req.user);
   }
 
+  @Public()
   @Get()
-  @ApiOkResponse({ description: 'List all shared topic groups' })
+  @ApiOkResponse({
+    description:
+      'List all shared topic groups (public). Returns full group fields: id, name, slug, description, timestamps.',
+  })
   findAll() {
     return this.topicGroupsService.findAll();
   }
 
+  @Public()
+  @Get('by-slug/:slug')
+  @ApiOkResponse({
+    description:
+      'Get topic group by slug (public). Same fields as get-by-id.',
+  })
+  @ApiNotFoundResponse({ description: 'Topic group not found' })
+  findBySlug(@Param('slug') slug: string) {
+    return this.topicGroupsService.findBySlug(slug);
+  }
+
+  @Public()
   @Get(':id')
-  @ApiOkResponse({ description: 'Get topic group by id' })
+  @ApiOkResponse({
+    description:
+      'Get topic group by id (public). Same fields as get-by-slug.',
+  })
   @ApiNotFoundResponse({ description: 'Topic group not found' })
   findOne(@Param('id') id: string) {
     return this.topicGroupsService.findOne(id);

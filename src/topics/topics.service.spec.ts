@@ -290,6 +290,23 @@ describe('TopicsService', () => {
     });
   });
 
+  describe('findBySlug', () => {
+    it('returns the topic when the slug matches', async () => {
+      findUnique.mockResolvedValue(topic);
+
+      await expect(service.findBySlug('closures')).resolves.toEqual(topic);
+      expect(findUnique).toHaveBeenCalledWith({ where: { slug: 'closures' } });
+    });
+
+    it('throws NotFoundException when the slug is missing', async () => {
+      findUnique.mockResolvedValue(null);
+
+      await expect(service.findBySlug('missing')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+  });
+
   describe('update', () => {
     it('updates fields and can clear content', async () => {
       findUnique.mockResolvedValue(topic);

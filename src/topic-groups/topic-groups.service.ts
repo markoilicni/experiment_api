@@ -73,6 +73,16 @@ export class TopicGroupsService {
     return topicGroup;
   }
 
+  async findBySlug(slug: string) {
+    const topicGroup = await this.prisma.topicGroup.findUnique({
+      where: { slug },
+    });
+    if (!topicGroup) {
+      throw new NotFoundException(`Topic group slug ${slug} not found`);
+    }
+    return topicGroup;
+  }
+
   async update(id: string, dto: UpdateTopicGroupDto, caller: CatalogWriter) {
     const topicGroup = await this.findOne(id);
     await assertTopicGroupWriteAccess(this.prisma, id, caller);
