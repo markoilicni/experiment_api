@@ -160,6 +160,27 @@ describe('TopicGroupsService', () => {
     });
   });
 
+  describe('findBySlug', () => {
+    it('returns the topic group when the slug matches', async () => {
+      topicGroupFindUnique.mockResolvedValue(topicGroup);
+
+      await expect(service.findBySlug('javascript')).resolves.toEqual(
+        topicGroup,
+      );
+      expect(topicGroupFindUnique).toHaveBeenCalledWith({
+        where: { slug: 'javascript' },
+      });
+    });
+
+    it('throws NotFoundException when the slug is missing', async () => {
+      topicGroupFindUnique.mockResolvedValue(null);
+
+      await expect(service.findBySlug('missing')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
   describe('update', () => {
     it('renames a topic group when the new name is free', async () => {
       topicGroupFindUnique.mockResolvedValue(topicGroup);

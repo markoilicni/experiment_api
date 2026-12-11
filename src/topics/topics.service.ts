@@ -188,6 +188,14 @@ export class TopicsService {
     return topic;
   }
 
+  async findBySlug(slug: string) {
+    const topic = await this.prisma.topic.findUnique({ where: { slug } });
+    if (!topic) {
+      throw new NotFoundException(`Topic slug ${slug} not found`);
+    }
+    return topic;
+  }
+
   async update(id: string, dto: UpdateTopicDto, caller: CatalogWriter) {
     const topic = await this.findOne(id);
     const flagPatch = resolveContentUpdateFlags(topic, dto);

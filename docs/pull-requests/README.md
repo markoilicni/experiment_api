@@ -33,3 +33,4 @@ Each merged pull request keeps its description here, in `docs/pull-requests/`. T
 | [#59](https://github.com/markoilicni/experiment_api/pull/59) | [TopicGroup slug for canonical URLs](0059-topic-group-slug.md) |
 | [#60](https://github.com/markoilicni/experiment_api/pull/60) | [Upload user avatar](0060-user-avatar-upload.md) |
 | [#61](https://github.com/markoilicni/experiment_api/pull/61) | [Topic image upload and long-cache serve](0061-topic-image-upload.md) |
+| [#62](https://github.com/markoilicni/experiment_api/pull/62) | [Public unauthenticated catalog GETs](0062-public-catalog-gets.md) |
