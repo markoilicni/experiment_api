@@ -9,6 +9,15 @@ export class UpdateTopicGroupDto {
   name?: string;
 
   @ApiPropertyOptional({
+    example: 'javascript',
+    description: 'Unique kebab-case slug for canonical URLs',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  slug?: string;
+
+  @ApiPropertyOptional({
     example: 'Shared language fundamentals',
     nullable: true,
   })

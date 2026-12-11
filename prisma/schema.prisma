@@ -71,6 +71,7 @@ model UserDiscipline {
 model TopicGroup {
   id          String                 @id @default(cuid())
   name        String                 @unique
+  slug        String                 @unique
   description String?
   topics      Topic[]
   disciplines DisciplineTopicGroup[]

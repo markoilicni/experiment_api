@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   NotFoundException,
@@ -14,6 +15,7 @@ const pdpCaller = { id: 'pdp-1', role: Role.PDP };
 const topicGroup = {
   id: 'tg-1',
   name: 'JavaScript',
+  slug: 'javascript',
   description: null,
   createdAt: new Date('2026-01-02T00:00:00.000Z'),
   updatedAt: new Date('2026-01-02T00:00:00.000Z'),
@@ -61,16 +63,55 @@ describe('TopicGroupsService', () => {
   });
 
   describe('create', () => {
-    it('creates a shared topic group for SUPER', async () => {
+    it('creates a shared topic group for SUPER with a default slug', async () => {
       topicGroupFindFirst.mockResolvedValue(null);
       topicGroupCreate.mockResolvedValue(topicGroup);
 
       const result = await service.create({ name: 'JavaScript' }, superCaller);
 
       expect(topicGroupCreate).toHaveBeenCalledWith({
-        data: { name: 'JavaScript', description: undefined },
+        data: {
+          name: 'JavaScript',
+          slug: 'javascript',
+          description: undefined,
+        },
       });
       expect(result).toEqual(topicGroup);
+    });
+
+    it('uses an explicit slug when provided', async () => {
+      topicGroupFindFirst.mockResolvedValue(null);
+      topicGroupCreate.mockResolvedValue({ ...topicGroup, slug: 'js-core' });
+
+      await service.create(
+        { name: 'JavaScript', slug: 'js-core' },
+        superCaller,
+      );
+
+      expect(topicGroupCreate).toHaveBeenCalledWith({
+        data: expect.objectContaining({ slug: 'js-core' }),
+      });
+    });
+
+    it('rejects an invalid slug shape', async () => {
+      await expect(
+        service.create(
+          { name: 'JavaScript', slug: 'Bad Slug' },
+          superCaller,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(topicGroupCreate).not.toHaveBeenCalled();
+    });
+
+    it('rejects a duplicate slug', async () => {
+      topicGroupFindFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: 'other', slug: 'javascript' });
+
+      await expect(
+        service.create({ name: 'JavaScript' }, superCaller),
+      ).rejects.toThrow(ConflictException);
+      expect(topicGroupCreate).not.toHaveBeenCalled();
     });
 
     it('forbids PDP from creating shared topic groups', async () => {
@@ -136,6 +177,29 @@ describe('TopicGroupsService', () => {
         data: { name: 'TypeScript', description: undefined },
       });
       expect(result.name).toBe('TypeScript');
+    });
+
+    it('updates slug when provided and free', async () => {
+      topicGroupFindUnique.mockResolvedValue(topicGroup);
+      topicGroupFindFirst.mockResolvedValue(null);
+      topicGroupUpdate.mockResolvedValue({ ...topicGroup, slug: 'js' });
+
+      await service.update('tg-1', { slug: 'js' }, superCaller);
+
+      expect(topicGroupUpdate).toHaveBeenCalledWith({
+        where: { id: 'tg-1' },
+        data: { name: undefined, slug: 'js', description: undefined },
+      });
+    });
+
+    it('rejects a conflicting slug on update', async () => {
+      topicGroupFindUnique.mockResolvedValue(topicGroup);
+      topicGroupFindFirst.mockResolvedValue({ id: 'other', slug: 'taken' });
+
+      await expect(
+        service.update('tg-1', { slug: 'taken' }, superCaller),
+      ).rejects.toThrow(ConflictException);
+      expect(topicGroupUpdate).not.toHaveBeenCalled();
     });
 
     it('allows PDP update when the group is linked to their discipline', async () => {
