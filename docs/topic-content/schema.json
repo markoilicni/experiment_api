@@ -32,6 +32,26 @@
           }
         }
       }
+    },
+    "images": {
+      "type": "array",
+      "description": "Optional uploaded topic images. name is the stored file name; Markdown may reference /api/v1/assets/topics/{name}.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Stored file name such as closures-1.png"
+          },
+          "alt": {
+            "type": "string",
+            "description": "Optional alt text for accessibility"
+          }
+        }
+      }
     }
   }
 }

@@ -12,6 +12,14 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTopicDto } from './dto/create-topic.dto.js';
 import { TopicContentDto } from './dto/topic-content.dto.js';
 import { UpdateTopicDto } from './dto/update-topic.dto.js';
+import {
+  contentTypeForKind,
+  kindFromFileName,
+  openTopicImageStream,
+  saveTopicImageFile,
+  topicImageEtag,
+  topicImageExists,
+} from './topic-image-storage.js';
 import { normalizeTopicSlug, slugifyTopicName } from './topic-slug.js';
 
 function toJsonValue(
@@ -258,6 +266,46 @@ export class TopicsService {
     await this.ensureTopicGroupExists(topic.topicGroupId);
     await assertTopicGroupWriteAccess(this.prisma, topic.topicGroupId, caller);
     await this.prisma.topic.delete({ where: { id } });
+  }
+
+  async uploadImage(
+    topicId: string,
+    file: Express.Multer.File | undefined,
+    caller: CatalogWriter,
+  ) {
+    if (!file?.buffer?.length) {
+      throw new BadRequestException('Image file is required');
+    }
+    const topic = await this.findOne(topicId);
+    await assertTopicGroupWriteAccess(this.prisma, topic.topicGroupId, caller);
+    return saveTopicImageFile(topic.slug, file.buffer);
+  }
+
+  async getImage(
+    fileName: string,
+    ifNoneMatch?: string,
+  ): Promise<
+    | { notModified: true; etag: string }
+    | {
+        notModified: false;
+        etag: string;
+        contentType: string;
+        stream: ReturnType<typeof openTopicImageStream>;
+      }
+  > {
+    if (!topicImageExists(fileName)) {
+      throw new NotFoundException(`Topic image ${fileName} not found`);
+    }
+    const etag = await topicImageEtag(fileName);
+    if (ifNoneMatch && ifNoneMatch === etag) {
+      return { notModified: true, etag };
+    }
+    return {
+      notModified: false,
+      etag,
+      contentType: contentTypeForKind(kindFromFileName(fileName)),
+      stream: openTopicImageStream(fileName),
+    };
   }
 
   private async ensureTopicGroupExists(id: string) {

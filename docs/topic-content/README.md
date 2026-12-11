@@ -14,6 +14,7 @@ Documented shape for `Topic.content` (Prisma `Json?`). Runtime validation in `To
 - `summary` — short plain-text preview for lists and cards (one or two sentences, no Markdown)
 - `markdown` — the lesson body (see Markdown instructions below)
 - `resources` — `{ title, url, why? }` primary links, stored separately so they can be shown without parsing Markdown
+- `images` — optional `{ name, alt? }[]` for files uploaded via `POST /api/v1/topics/:topicId/images`. Markdown may embed `![alt](/api/v1/assets/topics/{name})`. Upload does not auto-edit this list.
 
 ## Markdown instructions
 

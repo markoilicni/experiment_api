@@ -5,7 +5,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TopicsService } from './topics.service.js';
 
@@ -501,6 +504,64 @@ describe('TopicsService', () => {
       await expect(service.remove('missing', superCaller)).rejects.toBeInstanceOf(
         NotFoundException,
       );
+    });
+  });
+
+  describe('uploadImage', () => {
+    let dir: string;
+    let cwdSpy: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(async () => {
+      dir = await mkdtemp(join(tmpdir(), 'topic-img-svc-'));
+      cwdSpy = vi.spyOn(process, 'cwd').mockReturnValue(dir);
+    });
+
+    afterEach(async () => {
+      cwdSpy.mockRestore();
+      await rm(dir, { recursive: true, force: true });
+    });
+
+    it('stores a file for SUPER without mutating content', async () => {
+      findUnique.mockResolvedValue(topic);
+      const png = {
+        buffer: Buffer.from([
+          0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00,
+        ]),
+      } as Express.Multer.File;
+
+      const result = await service.uploadImage('topic-1', png, superCaller);
+
+      expect(result.name).toMatch(/^closures-\d+\.png$/);
+      expect(result.url).toBe(`/api/v1/assets/topics/${result.name}`);
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('forbids PDP upload outside assigned disciplines', async () => {
+      findUnique.mockResolvedValue(topic);
+      linkFindFirst.mockResolvedValue(null);
+      const png = {
+        buffer: Buffer.from([
+          0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00,
+        ]),
+      } as Express.Multer.File;
+
+      await expect(
+        service.uploadImage('topic-1', png, pdpCaller),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('returns notModified when If-None-Match matches', async () => {
+      findUnique.mockResolvedValue(topic);
+      const png = {
+        buffer: Buffer.from([
+          0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00,
+        ]),
+      } as Express.Multer.File;
+      const saved = await service.uploadImage('topic-1', png, superCaller);
+      const first = await service.getImage(saved.name);
+      expect(first.notModified).toBe(false);
+      const second = await service.getImage(saved.name, first.etag);
+      expect(second).toEqual({ notModified: true, etag: first.etag });
     });
   });
 });
