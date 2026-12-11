@@ -4,11 +4,19 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  StreamableFile,
 } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import * as bcrypt from 'bcrypt';
 import { Prisma, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import {
+  deleteAvatarFiles,
+  findAvatarFile,
+  openAvatarStream,
+  publicAvatarUrl,
+  saveAvatarFile,
+} from './avatar-storage.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { DeactivateUserDto } from './dto/deactivate-user.dto.js';
 import { SetPasswordDto } from './dto/set-password.dto.js';
@@ -399,9 +407,60 @@ export class UsersService {
     return { temporaryPassword };
   }
 
+  async uploadAvatar(
+    id: string,
+    file: Express.Multer.File | undefined,
+    caller: UserCaller,
+  ): Promise<SafeUser> {
+    this.assertAvatarCaller(id, caller);
+    if (!file?.buffer?.length) {
+      throw new BadRequestException('Avatar file is required');
+    }
+    await this.ensureUserExists(id);
+    await saveAvatarFile(id, file.buffer);
+    const user = await this.prisma.user.update({
+      where: { id },
+      data: { avatarUrl: publicAvatarUrl(id) },
+    });
+    return toSafeUser(user);
+  }
+
+  async getAvatar(id: string): Promise<StreamableFile> {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user?.avatarUrl) {
+      throw new NotFoundException(`Avatar for user ${id} not found`);
+    }
+    const file = findAvatarFile(id);
+    if (!file) {
+      throw new NotFoundException(`Avatar for user ${id} not found`);
+    }
+    return new StreamableFile(openAvatarStream(file.path), {
+      type: file.contentType,
+    });
+  }
+
+  async deleteAvatar(id: string, caller: UserCaller): Promise<SafeUser> {
+    this.assertAvatarCaller(id, caller);
+    await this.ensureUserExists(id);
+    await deleteAvatarFiles(id);
+    const user = await this.prisma.user.update({
+      where: { id },
+      data: { avatarUrl: null },
+    });
+    return toSafeUser(user);
+  }
+
   async remove(id: string): Promise<void> {
     await this.ensureUserExists(id);
+    await deleteAvatarFiles(id);
     await this.prisma.user.delete({ where: { id } });
+  }
+
+  private assertAvatarCaller(targetUserId: string, caller: UserCaller) {
+    if (caller.role === Role.SUPER || caller.id === targetUserId) {
+      return;
+    }
+    throw new ForbiddenException('Cannot change another user avatar');
   }
 
   private async assertAssignment(input: {

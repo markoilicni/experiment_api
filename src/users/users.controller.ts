@@ -5,24 +5,34 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  MaxFileSizeValidator,
   Param,
+  ParseFilePipe,
   Patch,
   Post,
   Query,
   Req,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
+import { memoryStorage } from 'multer';
+import { Public } from '../auth/decorators/public.decorator.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
-import { Roles } from '../auth/decorators/roles.decorator.js';
+import { AVATAR_MAX_BYTES } from './avatar-storage.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { DeactivateUserDto } from './dto/deactivate-user.dto.js';
 import { SetPasswordDto } from './dto/set-password.dto.js';
@@ -123,6 +133,61 @@ export class UsersController {
   })
   setOwnPassword(@Body() dto: SetPasswordDto, @Req() req: AuthRequest) {
     return this.usersService.setOwnPassword(req.user.id, dto);
+  }
+
+  @Post(':id/avatar')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: AVATAR_MAX_BYTES },
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: {
+        file: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'Upload a JPEG or PNG avatar (max 2 MB). The signed-in user may change their own avatar; SUPER may change any. Sets avatarUrl to the public GET URL.',
+  })
+  uploadAvatar(
+    @Param('id') id: string,
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [
+          new MaxFileSizeValidator({ maxSize: AVATAR_MAX_BYTES }),
+        ],
+      }),
+    )
+    file: Express.Multer.File,
+    @Req() req: AuthRequest,
+  ) {
+    return this.usersService.uploadAvatar(id, file, req.user);
+  }
+
+  @Public()
+  @Get(':id/avatar')
+  @ApiOkResponse({
+    description:
+      'Returns the avatar image bytes. No JWT required so <img> tags can load it. 404 when the user has no avatar.',
+  })
+  getAvatar(@Param('id') id: string) {
+    return this.usersService.getAvatar(id);
+  }
+
+  @Delete(':id/avatar')
+  @ApiOkResponse({
+    description:
+      'Removes the avatar file and sets avatarUrl to null. Same callers as upload: the user themselves or SUPER.',
+  })
+  deleteAvatar(@Param('id') id: string, @Req() req: AuthRequest) {
+    return this.usersService.deleteAvatar(id, req.user);
   }
 
   @Get(':id/temporary-password')
