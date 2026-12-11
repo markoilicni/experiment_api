@@ -4,62 +4,21 @@
   "title": "TopicContent",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "intro",
-    "subtopics",
-    "keyTakeaways",
-    "interviewMisconceptions",
-    "resources"
-  ],
+  "required": ["summary", "markdown", "resources"],
   "properties": {
-    "intro": {
+    "summary": {
       "type": "string",
       "minLength": 1,
-      "description": "Brief what/why for the topic"
+      "description": "Short plain-text preview for lists and cards. One or two sentences, no Markdown."
     },
-    "subtopics": {
-      "type": "array",
-      "description": "Outline of what the topic covers. Short for small topics; richer for large ones.",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["title", "points"],
-        "properties": {
-          "title": { "type": "string", "minLength": 1 },
-          "points": {
-            "type": "array",
-            "items": { "type": "string" }
-          }
-        }
-      }
-    },
-    "codeExamples": {
-      "type": "array",
-      "description": "Omit or use [] when code does not apply",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["language", "code"],
-        "properties": {
-          "language": { "type": "string", "minLength": 1 },
-          "code": { "type": "string" },
-          "caption": { "type": "string" }
-        }
-      }
-    },
-    "keyTakeaways": {
-      "type": "array",
-      "description": "Short durable takeaways",
-      "items": { "type": "string" }
-    },
-    "interviewMisconceptions": {
-      "type": "array",
-      "description": "What learners usually misunderstand; typical interview traps",
-      "items": { "type": "string" }
+    "markdown": {
+      "type": "string",
+      "minLength": 1,
+      "description": "GitHub-flavored Markdown lesson. Must start with ## Overview, include at least one section heading, then ## Key takeaways and ## Common misconceptions. Code examples are fenced blocks inside this field. Do not include a Resources section."
     },
     "resources": {
       "type": "array",
-      "description": "Relevant primary resources for the topic",
+      "description": "Relevant primary resources for the topic. Kept separate so they can be listed without parsing Markdown.",
       "items": {
         "type": "object",
         "additionalProperties": false,

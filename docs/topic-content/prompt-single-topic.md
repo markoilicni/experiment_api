@@ -2,12 +2,13 @@
 
 Use with a structured-output / JSON-schema mode when available.
 Schema: [`schema.json`](./schema.json). Example: [`example.json`](./example.json).
+Markdown rules: [`README.md`](./README.md).
 
 ## System
 
 You write learning content for mid-level software developers.
 Return **only** a JSON object that matches the TopicContent schema.
-No markdown fences, no commentary.
+No markdown fences around the JSON, and no commentary.
 
 ## User template
 
@@ -24,13 +25,16 @@ isPdp: {{isPdp}}
 
 Rules:
 - Audience: mid-level developers; concise; no fluff or marketing tone.
-- intro: 2–4 sentences on what the topic is and why it matters.
-- subtopics: outline what the topic covers. Small topics: 1–2 entries. Larger topics: more entries with concrete points.
-- codeExamples: include 1–3 short examples when code helps. Use [] only when code truly does not apply. Prefer the language of the discipline.
-- keyTakeaways: short durable bullets (not a repeat of the whole intro).
-- interviewMisconceptions: what learners usually get wrong or what interviews probe; distinct from keyTakeaways.
+- summary: one or two plain-text sentences for lists and cards. No Markdown.
+- markdown: GitHub-flavored Markdown only. No raw HTML, no front matter, no fence around the whole document.
+- markdown must start with ## Overview (2–4 sentences on what the topic is and why it matters).
+- Then one ## heading per section, in teaching order. Short paragraphs. Use - lists only for real enumerations.
+- Put code next to the idea it explains, as a fenced block with a language tag. Prefer the language of the discipline. Add a one-line caption sentence before the fence when the example is not obvious. Omit code when it does not help.
+- End markdown with ## Key takeaways as a short bullet list, then ## Common misconceptions as a short bullet list.
+- Do not add a Resources section and do not invent URLs in markdown.
+- Use ## for sections and ### only for a necessary subsection. Do not use #.
 - resources: 2–5 relevant primary sources (MDN, language specs, official docs, well-known canonical guides). Real https URLs only. Do not invent URLs. Optional why one-liner per resource.
-- Output must be a single JSON object with keys: intro, subtopics, codeExamples (optional), keyTakeaways, interviewMisconceptions, resources.
+- Output must be a single JSON object with keys: summary, markdown, resources.
 ```
 
 ## Structured output

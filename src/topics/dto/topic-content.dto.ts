@@ -64,6 +64,14 @@ export class TopicResourceDto {
 
 export class TopicContentDto {
   @ApiProperty({
+    example: 'Closures let a function keep using variables from the scope where it was created.',
+    description: 'Short plain-text preview for lists and cards. One or two sentences, no Markdown.',
+  })
+  @IsString()
+  @MinLength(1)
+  summary: string;
+
+  @ApiProperty({
     example: 'A closure is a function that remembers variables from the scope where it was created.',
     description: 'Brief what/why for the topic',
   })
