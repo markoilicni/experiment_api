@@ -21,6 +21,7 @@ const topicGroup = {
 const topic = {
   id: 'topic-1',
   name: 'Closures',
+  slug: 'closures',
   description: 'Lexical capture',
   level: 3,
   isPdp: false,
@@ -88,6 +89,7 @@ describe('TopicsService', () => {
       expect(create).toHaveBeenCalledWith({
         data: {
           name: 'Closures',
+          slug: 'closures',
           description: 'Lexical capture',
           level: 3,
           isPdp: false,
@@ -96,6 +98,37 @@ describe('TopicsService', () => {
         },
       });
       expect(result).toEqual(topic);
+    });
+
+    it('uses an explicit slug when provided', async () => {
+      topicGroupFindUnique.mockResolvedValue(topicGroup);
+      findFirst.mockResolvedValue(null);
+      create.mockResolvedValue({ ...topic, slug: 'js-closures' });
+
+      await service.create(
+        'tg-1',
+        {
+          name: 'Closures',
+          slug: 'js-closures',
+          level: 3,
+        },
+        superCaller,
+      );
+
+      expect(create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ slug: 'js-closures' }),
+      });
+    });
+
+    it('rejects a duplicate slug', async () => {
+      topicGroupFindUnique.mockResolvedValue(topicGroup);
+      findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: 'other', slug: 'closures' });
+
+      await expect(
+        service.create('tg-1', { name: 'Closures', level: 3 }, superCaller),
+      ).rejects.toBeInstanceOf(ConflictException);
     });
 
     it('stores content JSON when provided', async () => {
@@ -118,6 +151,7 @@ describe('TopicsService', () => {
       expect(create).toHaveBeenCalledWith({
         data: {
           name: 'Closures',
+          slug: 'closures',
           description: undefined,
           level: 3,
           isPdp: false,

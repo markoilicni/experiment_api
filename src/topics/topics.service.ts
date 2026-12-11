@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTopicDto } from './dto/create-topic.dto.js';
 import { TopicContentDto } from './dto/topic-content.dto.js';
 import { UpdateTopicDto } from './dto/update-topic.dto.js';
+import { normalizeTopicSlug, slugifyTopicName } from './topic-slug.js';
 
 function toJsonValue(
   content: TopicContentDto | null | undefined,
@@ -34,12 +35,32 @@ function touchesContentFlags(dto: UpdateTopicDto): boolean {
 function touchesCatalogFields(dto: UpdateTopicDto): boolean {
   return (
     dto.name !== undefined ||
+    dto.slug !== undefined ||
     dto.description !== undefined ||
     dto.level !== undefined ||
     dto.isPdp !== undefined ||
     dto.topicGroupId !== undefined ||
     dto.content !== undefined
   );
+}
+
+/**
+ * Resolves create/update slug from an explicit value or from the topic name.
+ * @param name - Topic display name used when slug is omitted.
+ * @param slug - Optional client slug.
+ * @returns Normalized kebab-case slug.
+ */
+function resolveTopicSlug(name: string, slug?: string): string {
+  try {
+    if (slug !== undefined && slug.trim().length > 0) {
+      return normalizeTopicSlug(slug);
+    }
+    return normalizeTopicSlug(slugifyTopicName(name));
+  } catch {
+    throw new BadRequestException(
+      'Slug must be lowercase kebab-case (letters, digits, hyphens)',
+    );
+  }
 }
 
 /**
@@ -82,10 +103,13 @@ export class TopicsService {
     await this.ensureTopicGroupExists(topicGroupId);
     await assertTopicGroupWriteAccess(this.prisma, topicGroupId, caller);
     await this.ensureNameAvailable(topicGroupId, dto.name);
+    const slug = resolveTopicSlug(dto.name, dto.slug);
+    await this.ensureSlugAvailable(slug);
 
     return this.prisma.topic.create({
       data: {
         name: dto.name,
+        slug,
         description: dto.description,
         level: dto.level,
         isPdp: dto.isPdp ?? false,
@@ -114,11 +138,20 @@ export class TopicsService {
       await this.ensureNameAvailable(topicGroupId, name);
     }
 
+    const slugs = dtos.map((dto) => resolveTopicSlug(dto.name, dto.slug));
+    if (new Set(slugs).size !== slugs.length) {
+      throw new ConflictException('Topic slug already exists');
+    }
+    for (const slug of slugs) {
+      await this.ensureSlugAvailable(slug);
+    }
+
     return this.prisma.$transaction(
-      dtos.map((dto) =>
+      dtos.map((dto, index) =>
         this.prisma.topic.create({
           data: {
             name: dto.name,
+            slug: slugs[index],
             description: dto.description,
             level: dto.level,
             isPdp: dto.isPdp ?? false,
@@ -195,10 +228,19 @@ export class TopicsService {
       await this.ensureNameAvailable(topicGroupId, name, id);
     }
 
+    let slug: string | undefined;
+    if (dto.slug !== undefined) {
+      slug = resolveTopicSlug(name, dto.slug);
+      if (slug !== topic.slug) {
+        await this.ensureSlugAvailable(slug, id);
+      }
+    }
+
     return this.prisma.topic.update({
       where: { id },
       data: {
         name: dto.name,
+        ...(slug !== undefined ? { slug } : {}),
         description: dto.description,
         level: dto.level,
         isPdp: dto.isPdp,
@@ -244,6 +286,18 @@ export class TopicsService {
       throw new ConflictException(
         'Topic name already exists in this topic group',
       );
+    }
+  }
+
+  private async ensureSlugAvailable(slug: string, excludeId?: string) {
+    const existing = await this.prisma.topic.findFirst({
+      where: {
+        slug,
+        ...(excludeId ? { NOT: { id: excludeId } } : {}),
+      },
+    });
+    if (existing) {
+      throw new ConflictException('Topic slug already exists');
     }
   }
 }

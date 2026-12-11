@@ -28,4 +28,5 @@ Each merged pull request keeps its description here, in `docs/pull-requests/`. T
 | [#46](https://github.com/markoilicni/experiment_api/pull/46) | [Topic needsContentUpdate and contentUpdateNote](0046-topic-content-update-flags.md) |
 | [#47](https://github.com/markoilicni/experiment_api/pull/47) | [Polymorphic comments (topics first)](0047-polymorphic-comments.md) |
 | [#49](https://github.com/markoilicni/experiment_api/pull/49) | [Shared topic catalog and curriculum links](0049-shared-curriculum-model.md) |
+| [#51](https://github.com/markoilicni/experiment_api/pull/51) | [Topic slug for Testing API bridge](0051-topic-slug.md) |
 | [#53](https://github.com/markoilicni/experiment_api/pull/53) | [Add summary to topic content JSON](0053-topic-content-summary.md) |

@@ -95,6 +95,7 @@ model DisciplineTopicGroup {
 model Topic {
   id                 String                      @id @default(cuid())
   name               String
+  slug               String                      @unique
   description        String?
   level              Int
   isPdp              Boolean                     @default(false)
