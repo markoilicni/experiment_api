@@ -34,7 +34,8 @@ Rules:
 - Do not add a Resources section and do not invent URLs in markdown.
 - Use ## for sections and ### only for a necessary subsection. Do not use #.
 - resources: 2–5 relevant primary sources (MDN, language specs, official docs, well-known canonical guides). Real https URLs only. Do not invent URLs. Optional why one-liner per resource.
-- Output must be a single JSON object with keys: summary, markdown, resources.
+- Do not invent images. Omit images unless the caller already uploaded files and provided names.
+- Output must be a single JSON object with keys: summary, markdown, resources (optional images only when names are provided).
 ```
 
 ## Structured output
