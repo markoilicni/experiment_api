@@ -30,6 +30,7 @@ model User {
   address            String?
   role               Role     @default(USER)
   active             Boolean  @default(true)
+  avatarUrl          String?
   managerId          String?
   manager            User?    @relation("UserManager", fields: [managerId], references: [id])
   managedUsers       User[]   @relation("UserManager")

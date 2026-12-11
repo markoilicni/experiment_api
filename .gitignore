@@ -6,3 +6,7 @@ dist
 /generated/prisma
 prisma/*.db
 prisma/*.db-journal
+
+# Local avatar uploads (phase 1 disk storage)
+uploads/avatars/*
+!uploads/avatars/.gitkeep

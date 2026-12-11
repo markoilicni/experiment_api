@@ -10,6 +10,7 @@ export type SafeUser = {
   role: Role;
   active: boolean;
   mustChangePassword: boolean;
+  avatarUrl: string | null;
   managerId: string | null;
   pdpId: string | null;
   mainDisciplineId: string | null;
@@ -55,6 +56,7 @@ type UserForSafeMapping = {
   role: Role;
   active: boolean;
   mustChangePassword: boolean;
+  avatarUrl?: string | null;
   managerId: string | null;
   pdpId: string | null;
   createdAt: Date;
@@ -77,6 +79,7 @@ export function toSafeUser(user: UserForSafeMapping): SafeUser {
     role: user.role,
     active: user.active,
     mustChangePassword: user.mustChangePassword,
+    avatarUrl: user.avatarUrl ?? null,
     managerId: user.managerId,
     pdpId: user.pdpId,
     mainDisciplineId: main?.discipline.id ?? null,

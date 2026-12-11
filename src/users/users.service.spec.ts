@@ -19,6 +19,7 @@ const user = {
   role: Role.USER,
   active: true,
   mustChangePassword: false,
+  avatarUrl: null as string | null,
   managerId: null,
   pdpId: null,
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -80,6 +81,7 @@ describe('UsersService.findAll', () => {
     expect(result.data[0]).not.toHaveProperty('passwordHash');
     expect(result.data[0]).not.toHaveProperty('temporaryPassword');
     expect(result.data[0].mustChangePassword).toBe(false);
+    expect(result.data[0].avatarUrl).toBeNull();
     expect(result.data[0].pdpId).toBeNull();
     expect(result.data[0].mainDisciplineId).toBeNull();
     expect(result.data[0].mainDisciplineName).toBeNull();
@@ -1346,5 +1348,71 @@ describe('UsersService temporary passwords', () => {
         passwordConfirmation: 'new-secret',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('UsersService avatar', () => {
+  const findUnique = vi.fn();
+  const update = vi.fn();
+  const service = new UsersService({
+    user: { findUnique, update },
+  } as unknown as PrismaService);
+
+  const jpegFile = {
+    buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]),
+  } as Express.Multer.File;
+
+  beforeEach(() => {
+    findUnique.mockReset();
+    update.mockReset();
+    findUnique.mockResolvedValue(user);
+    update.mockImplementation(
+      async ({ data }: { data: Record<string, unknown> }) => ({
+        ...user,
+        ...data,
+      }),
+    );
+  });
+
+  it('lets a user upload their own avatar', async () => {
+    const result = await service.uploadAvatar(user.id, jpegFile, {
+      id: user.id,
+      role: Role.USER,
+    });
+    expect(update).toHaveBeenCalledWith({
+      where: { id: user.id },
+      data: { avatarUrl: `/api/v1/users/${user.id}/avatar` },
+    });
+    expect(result.avatarUrl).toBe(`/api/v1/users/${user.id}/avatar`);
+  });
+
+  it('forbids uploading another user avatar unless SUPER', async () => {
+    await expect(
+      service.uploadAvatar(user.id, jpegFile, {
+        id: 'other',
+        role: Role.MANAGER,
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('clears avatarUrl on delete', async () => {
+    findUnique.mockResolvedValue({
+      ...user,
+      avatarUrl: `/api/v1/users/${user.id}/avatar`,
+    });
+    const result = await service.deleteAvatar(user.id, superCaller);
+    expect(update).toHaveBeenCalledWith({
+      where: { id: user.id },
+      data: { avatarUrl: null },
+    });
+    expect(result.avatarUrl).toBeNull();
+  });
+
+  it('returns 404 when getting a missing avatar', async () => {
+    findUnique.mockResolvedValue({ ...user, avatarUrl: null });
+    await expect(service.getAvatar(user.id)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 });
