@@ -50,15 +50,18 @@ Read docs/topic-content/schema.json, docs/topic-content/example.json, and docs/t
 Read the input list from topics-to-fill.json (or the list provided in chat).
 
 For each topic, one at a time:
-1. Draft content for mid-level developers: concise, no fluff.
+1. Draft like a senior colleague to a mid-level peer: concrete, direct, concise; no marketing fluff.
 2. summary: one or two plain-text sentences for lists and cards; no Markdown.
 3. markdown: GitHub-flavored Markdown only. No raw HTML, no front matter, no fence around the whole document.
 4. Start markdown with ## Overview (2–4 sentences). Then one ## heading per section, in teaching order.
 5. Put code next to the idea it explains, as a fenced block with a language tag. Omit code when it does not help.
-6. End markdown with ## Key takeaways, then ## Common misconceptions. Do not add a Resources section or URLs in markdown.
-7. resources: real primary docs only (MDN, specs, official docs). Never invent URLs. Optional why.
-8. Validate mentally against the schema (required keys: summary, markdown, resources).
-9. Append { "id", "content" } to topics-filled.json before moving to the next topic.
+6. If a drawing teaches better than long prose, create a simple teaching SVG, upload as a topic image, add { name, alt? } to images, embed with ![Clear alt text](/api/v1/assets/topics/{name}). Never paste raw SVG/HTML. Never invent filenames.
+7. Reliable primary sources may appear as markdown links with clear credit in the lesson when you rely on them. Never invent URLs. No ## Resources section in markdown; curated list stays in resources (include the same sources there).
+8. End markdown with ## Key takeaways, then ## Common misconceptions.
+9. resources: real primary docs only (MDN, specs, official docs). Never invent URLs. Optional why.
+10. images: omit or [] unless real uploaded filenames exist for this topic.
+11. Validate mentally against the schema (required keys: summary, markdown, resources; images optional).
+12. Append { "id", "content" } to topics-filled.json before moving to the next topic.
 
 Do not edit the Nest app or database in this step. Write-back is a separate script/PATCH step.
 If a topic is unclear, still produce best-effort content and note uncertainty only inside markdown — never outside the JSON.

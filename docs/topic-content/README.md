@@ -1,6 +1,6 @@
 # Topic content
 
-Documented shape for `Topic.content` (Prisma `Json?`). Runtime validation in `TopicContentDto` still accepts the previous fields until that validator is updated to this shape.
+Documented shape for `Topic.content` (Prisma `Json?`). Runtime validation in `TopicContentDto` matches this shape.
 
 | File | Purpose |
 | --- | --- |
@@ -18,11 +18,12 @@ Documented shape for `Topic.content` (Prisma `Json?`). Runtime validation in `To
 
 ## Markdown instructions
 
-1. Use GitHub-flavored Markdown only. No raw HTML, no front matter, and no fence around the whole document.
-2. Start with `## Overview`: 2–4 sentences on what the topic is and why it matters.
-3. Then one `##` heading per section, in teaching order. Write short paragraphs. Use `-` lists only for real enumerations.
-4. Put code next to the idea it explains, as a fenced block with a language tag (` ```javascript `). Add a one-line caption as a sentence before the fence when the example is not obvious. Omit code when it does not help.
-5. End with `## Key takeaways` as a short bullet list, then `## Common misconceptions` as a short bullet list. Do not repeat the overview.
-6. Do not add a Resources section and do not invent URLs in the Markdown. Links belong only in `resources`.
-7. Audience is mid-level developers. Concise, concrete, no marketing tone.
-8. Use `##` for sections and `###` only for a necessary subsection. Do not use `#`.
+1. Write like a senior colleague explaining to a peer: concrete, direct, and practical. Audience is mid-level developers. Concise; no marketing fluff.
+2. Use GitHub-flavored Markdown only. No raw HTML, no front matter, and no fence around the whole document.
+3. Start with `## Overview`: 2–4 sentences on what the topic is and why it matters.
+4. Then one `##` heading per section, in teaching order. Write short paragraphs. Use `-` lists only for real enumerations.
+5. Put code next to the idea it explains, as a fenced block with a language tag (` ```javascript `). Add a one-line caption as a sentence before the fence when the example is not obvious. Omit code when it does not help.
+6. If a drawing teaches better than a long wall of prose, create a simple teaching SVG (not decorative art), upload it as a topic image, add `{ name, alt? }` to `images`, and embed it with `![Clear alt text](/api/v1/assets/topics/{name})`. Do not paste raw SVG or HTML into markdown. Do not invent filenames.
+7. Reliable, relevant primary sources (MDN, language/specs, official docs) may appear as markdown links with clear credit in the lesson body when you actually rely on them. Never invent URLs. Do not add a `## Resources` section in markdown; keep the curated list in the `resources` array (include the same sources there too).
+8. End with `## Key takeaways` as a short bullet list, then `## Common misconceptions` as a short bullet list. Do not repeat the overview.
+9. Use `##` for sections and `###` only for a necessary subsection. Do not use `#`.
