@@ -25,5 +25,19 @@ npm run start:dev
 | `JWT_ACCESS_EXPIRES_IN` | `1h` | Access TTL |
 | `JWT_REFRESH_EXPIRES_IN` | `1d` | Refresh TTL |
 | `PORT` | `3000` | HTTP port |
+| `PUBLIC_API_ORIGIN` | `http://localhost:3000` | Origin used when topic GET rewrites Markdown image names to absolute asset URLs |
+
+## Import topics
+
+The API server does not need to be running. Run from this package so Prisma can read `.env` and images land in `assets/topics/`.
+
+```bash
+npm run import:topics -- --topic-group-slug=css ../css-topics.json
+npm run import:topics -- --topic-group-slug=css --topic-data-dir=../topic-content/css ../css-topics.json
+```
+
+The catalog file is a JSON array of `{ name, slug, description?, isPdp?, level }`. `--topic-data-dir` loads `{slug}.json` lesson files. Local Markdown images in that directory are copied to `assets/topics/` as `{slug}-{n}.{ext}`. Stored Markdown keeps those file names. Topic GET rewrites them to `{PUBLIC_API_ORIGIN}/api/v1/assets/topics/{name}`.
+
+Incomplete or duplicate rows are skipped and listed. An existing topic in the target group is reused so a later run can attach content. The command exits non-zero if any row was skipped or the group/file cannot be read.
 
 Architecture notes: see `../docs/architecture-decisions-webservice.md`.

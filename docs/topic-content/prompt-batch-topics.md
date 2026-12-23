@@ -55,7 +55,7 @@ For each topic, one at a time:
 3. markdown: GitHub-flavored Markdown only. No raw HTML, no front matter, no fence around the whole document.
 4. Start markdown with ## Overview (2–4 sentences). Then one ## heading per section, in teaching order.
 5. Put code next to the idea it explains, as a fenced block with a language tag. Omit code when it does not help.
-6. If a drawing teaches better than long prose, create a simple teaching SVG, upload as a topic image, add { name, alt? } to images, embed with ![Clear alt text](/api/v1/assets/topics/{name}). Never paste raw SVG/HTML. Never invent filenames.
+6. If a drawing teaches better than long prose, create a simple teaching SVG, upload as a topic image, add { name, alt? } to images, embed with ![Clear alt text]({name}) using the stored {slug}-{n} file name. Never paste raw SVG/HTML. Never invent filenames.
 7. Reliable primary sources may appear as markdown links with clear credit in the lesson when you rely on them. Never invent URLs. No ## Resources section in markdown; curated list stays in resources (include the same sources there).
 8. End markdown with ## Key takeaways, then ## Common misconceptions.
 9. resources: real primary docs only (MDN, specs, official docs). Never invent URLs. Optional why.
