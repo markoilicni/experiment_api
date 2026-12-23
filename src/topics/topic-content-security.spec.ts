@@ -1,0 +1,85 @@
+import { BadRequestException } from '@nestjs/common';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  assertTopicContentIntegrity,
+  containsRawHtml,
+  isHttpsUrl,
+  markdownDestination,
+} from './topic-content-security.js';
+
+const content = {
+  summary: 'Preview',
+  markdown: '## Overview\nSee [MDN](https://developer.mozilla.org/).',
+  resources: [{ title: 'MDN', url: 'https://developer.mozilla.org/' }],
+};
+
+describe('topic content security helpers', () => {
+  it('detects raw HTML and https URLs', () => {
+    expect(containsRawHtml('hello')).toBe(false);
+    expect(containsRawHtml('a < b')).toBe(false);
+    expect(containsRawHtml('<script>')).toBe(true);
+    expect(isHttpsUrl('https://example.com')).toBe(true);
+    expect(isHttpsUrl('http://example.com')).toBe(false);
+    expect(isHttpsUrl('javascript:alert(1)')).toBe(false);
+  });
+
+  it('reads a markdown destination without the optional title', () => {
+    expect(
+      markdownDestination('/api/v1/assets/topics/closures-1.png "x"'),
+    ).toBe('/api/v1/assets/topics/closures-1.png');
+  });
+});
+
+describe('assertTopicContentIntegrity', () => {
+  let dir: string;
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'topic-sec-'));
+    vi.spyOn(process, 'cwd').mockReturnValue(dir);
+    await mkdir(join(dir, 'assets', 'topics'), { recursive: true });
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('accepts https links and owned uploaded images', async () => {
+    await writeFile(join(dir, 'assets', 'topics', 'closures-1.png'), 'png');
+    expect(() =>
+      assertTopicContentIntegrity(
+        {
+          ...content,
+          markdown:
+            '## Overview\n![d](/api/v1/assets/topics/closures-1.png) [MDN](https://developer.mozilla.org/)',
+          images: [{ name: 'closures-1.png' }],
+        },
+        'closures',
+      ),
+    ).not.toThrow();
+  });
+
+  it('rejects a missing image file', () => {
+    expect(() =>
+      assertTopicContentIntegrity(
+        { ...content, images: [{ name: 'closures-1.png' }] },
+        'closures',
+      ),
+    ).toThrow(BadRequestException);
+  });
+
+  it('rejects a non-https markdown link', () => {
+    expect(() =>
+      assertTopicContentIntegrity(
+        {
+          ...content,
+          markdown: '## Overview\nSee [x](http://example.com).',
+        },
+        'closures',
+      ),
+    ).toThrow(BadRequestException);
+  });
+});

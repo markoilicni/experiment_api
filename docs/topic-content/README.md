@@ -16,6 +16,17 @@ Documented shape for `Topic.content` (Prisma `Json?`). Runtime validation in `To
 - `resources` — `{ title, url, why? }` primary links, stored separately so they can be shown without parsing Markdown
 - `images` — optional `{ name, alt? }[]` for files uploaded via `POST /api/v1/topics/:topicId/images`. Markdown may embed `![alt](/api/v1/assets/topics/{name})`. Upload does not auto-edit this list.
 
+## API enforcement
+
+Create and PATCH reject bad `content` with 400. The API does not sanitize and save.
+
+- `summary` max 500 characters; `markdown` max 100000 characters
+- Raw HTML in `markdown` is rejected
+- `resources`: at most 20 items; `title` max 200; `why` max 500; `url` must be `https`
+- Inline Markdown links must be `https`; Markdown images must be `/api/v1/assets/topics/{name}`
+- `images`: at most 50; `name` must match `{slug}-{n}.svg|png|jpg`, belong to this topic, and already exist as an uploaded asset; `alt` max 200
+- Markdown image names must also appear in `images[]`
+
 ## Markdown instructions
 
 1. Write like a senior colleague explaining to a peer: concrete, direct, and practical. Audience is mid-level developers. Concise; no marketing fluff.

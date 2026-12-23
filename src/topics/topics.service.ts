@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTopicDto } from './dto/create-topic.dto.js';
 import { TopicContentDto } from './dto/topic-content.dto.js';
 import { UpdateTopicDto } from './dto/update-topic.dto.js';
+import { assertTopicContentIntegrity } from './topic-content-security.js';
 import {
   contentTypeForKind,
   kindFromFileName,
@@ -113,6 +114,9 @@ export class TopicsService {
     await this.ensureNameAvailable(topicGroupId, dto.name);
     const slug = resolveTopicSlug(dto.name, dto.slug);
     await this.ensureSlugAvailable(slug);
+    if (dto.content) {
+      assertTopicContentIntegrity(dto.content, slug);
+    }
 
     return this.prisma.topic.create({
       data: {
@@ -153,6 +157,12 @@ export class TopicsService {
     for (const slug of slugs) {
       await this.ensureSlugAvailable(slug);
     }
+
+    dtos.forEach((dto, index) => {
+      if (dto.content) {
+        assertTopicContentIntegrity(dto.content, slugs[index]);
+      }
+    });
 
     return this.prisma.$transaction(
       dtos.map((dto, index) =>
@@ -250,6 +260,10 @@ export class TopicsService {
       if (slug !== topic.slug) {
         await this.ensureSlugAvailable(slug, id);
       }
+    }
+
+    if (dto.content) {
+      assertTopicContentIntegrity(dto.content, slug ?? topic.slug);
     }
 
     return this.prisma.topic.update({
