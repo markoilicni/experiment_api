@@ -9,25 +9,29 @@
     "summary": {
       "type": "string",
       "minLength": 1,
+      "maxLength": 500,
       "description": "Short plain-text preview for lists and cards. One or two sentences, no Markdown."
     },
     "markdown": {
       "type": "string",
       "minLength": 1,
-      "description": "GitHub-flavored Markdown lesson. Must start with ## Overview, include at least one section heading, then ## Key takeaways and ## Common misconceptions. Code examples are fenced blocks inside this field. Do not include a Resources section."
+      "maxLength": 100000,
+      "description": "GitHub-flavored Markdown lesson. Must start with ## Overview, include at least one section heading, then ## Key takeaways and ## Common misconceptions. Code examples are fenced blocks inside this field. Do not include a Resources section. Raw HTML is rejected."
     },
     "resources": {
       "type": "array",
-      "description": "Relevant primary resources for the topic. Kept separate so they can be listed without parsing Markdown.",
+      "maxItems": 20,
+      "description": "Relevant primary resources for the topic. Kept separate so they can be listed without parsing Markdown. URLs must be https.",
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["title", "url"],
         "properties": {
-          "title": { "type": "string", "minLength": 1 },
-          "url": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "url": { "type": "string", "minLength": 1, "maxLength": 2048 },
           "why": {
             "type": "string",
+            "maxLength": 500,
             "description": "Optional one-liner for why this resource matters"
           }
         }
@@ -35,6 +39,7 @@
     },
     "images": {
       "type": "array",
+      "maxItems": 50,
       "description": "Optional uploaded topic images. name is the stored file name; Markdown may reference /api/v1/assets/topics/{name}.",
       "items": {
         "type": "object",
@@ -44,10 +49,12 @@
           "name": {
             "type": "string",
             "minLength": 1,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*-\\d+\\.(?:svg|png|jpg)$",
             "description": "Stored file name such as closures-1.png"
           },
           "alt": {
             "type": "string",
+            "maxLength": 200,
             "description": "Optional alt text for accessibility"
           }
         }

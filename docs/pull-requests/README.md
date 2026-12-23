@@ -34,4 +34,5 @@ Each merged pull request keeps its description here, in `docs/pull-requests/`. T
 | [#60](https://github.com/markoilicni/experiment_api/pull/60) | [Upload user avatar](0060-user-avatar-upload.md) |
 | [#61](https://github.com/markoilicni/experiment_api/pull/61) | [Topic image upload and long-cache serve](0061-topic-image-upload.md) |
 | [#62](https://github.com/markoilicni/experiment_api/pull/62) | [Public unauthenticated catalog GETs](0062-public-catalog-gets.md) |
+| [#65](https://github.com/markoilicni/experiment_api/pull/65) | [Secure Topic.content validation on create/PATCH](0065-topic-content-validation.md) |
 | [#66](https://github.com/markoilicni/experiment_api/pull/66) | [Harden topic SVG upload scan and serve headers](0066-svg-upload-hardening.md) |

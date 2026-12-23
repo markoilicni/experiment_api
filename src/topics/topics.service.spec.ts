@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,6 +19,18 @@ const managerCaller = { id: 'mgr-1', role: Role.MANAGER };
 const topicGroup = {
   id: 'tg-1',
   name: 'Core',
+};
+
+const validContent = {
+  summary: 'Short preview of closures.',
+  markdown: '## Overview\nA closure remembers its defining scope.',
+  resources: [
+    {
+      title: 'Doc',
+      url: 'https://example.com',
+      why: 'Primary reference',
+    },
+  ],
 };
 
 const topic = {
@@ -137,20 +149,7 @@ describe('TopicsService', () => {
     it('stores content JSON when provided', async () => {
       topicGroupFindUnique.mockResolvedValue(topicGroup);
       findFirst.mockResolvedValue(null);
-      const content = {
-        summary: 'Short preview of closures.',
-        intro: 'Intro',
-        subtopics: [{ title: 'Basics', points: ['A'] }],
-        keyTakeaways: ['A'],
-        interviewMisconceptions: [],
-        resources: [
-          {
-            title: 'Doc',
-            url: 'https://example.com',
-            why: 'Primary reference',
-          },
-        ],
-      };
+      const content = validContent;
       create.mockResolvedValue({ ...topic, content });
 
       await service.create(
@@ -209,6 +208,125 @@ describe('TopicsService', () => {
       await expect(
         service.create('missing', { name: 'Closures', level: 3 }, superCaller),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    describe('content integrity', () => {
+      let dir: string;
+      let cwdSpy: ReturnType<typeof vi.spyOn>;
+
+      beforeEach(async () => {
+        dir = await mkdtemp(join(tmpdir(), 'topic-content-'));
+        cwdSpy = vi.spyOn(process, 'cwd').mockReturnValue(dir);
+        await mkdir(join(dir, 'assets', 'topics'), { recursive: true });
+        topicGroupFindUnique.mockResolvedValue(topicGroup);
+        findFirst.mockResolvedValue(null);
+        create.mockResolvedValue(topic);
+      });
+
+      afterEach(async () => {
+        cwdSpy.mockRestore();
+        await rm(dir, { recursive: true, force: true });
+      });
+
+      it('stores content that references an uploaded topic image', async () => {
+        await writeFile(
+          join(dir, 'assets', 'topics', 'closures-1.png'),
+          Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+        );
+        const content = {
+          ...validContent,
+          markdown:
+            '## Overview\nSee ![diagram](/api/v1/assets/topics/closures-1.png).',
+          images: [{ name: 'closures-1.png', alt: 'diagram' }],
+        };
+
+        await service.create(
+          'tg-1',
+          { name: 'Closures', level: 3, content },
+          superCaller,
+        );
+
+        expect(create).toHaveBeenCalledWith({
+          data: expect.objectContaining({ content }),
+        });
+      });
+
+      it('rejects a foreign images[].name', async () => {
+        await writeFile(
+          join(dir, 'assets', 'topics', 'promises-1.png'),
+          Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+        );
+
+        await expect(
+          service.create(
+            'tg-1',
+            {
+              name: 'Closures',
+              level: 3,
+              content: {
+                ...validContent,
+                images: [{ name: 'promises-1.png' }],
+              },
+            },
+            superCaller,
+          ),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(create).not.toHaveBeenCalled();
+      });
+
+      it('rejects an image name whose file is missing', async () => {
+        await expect(
+          service.create(
+            'tg-1',
+            {
+              name: 'Closures',
+              level: 3,
+              content: {
+                ...validContent,
+                images: [{ name: 'closures-1.png' }],
+              },
+            },
+            superCaller,
+          ),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(create).not.toHaveBeenCalled();
+      });
+
+      it('rejects a markdown image that is not a topic asset URL', async () => {
+        await expect(
+          service.create(
+            'tg-1',
+            {
+              name: 'Closures',
+              level: 3,
+              content: {
+                ...validContent,
+                markdown: '## Overview\n![x](https://evil.example/x.png)',
+              },
+            },
+            superCaller,
+          ),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(create).not.toHaveBeenCalled();
+      });
+
+      it('rejects a javascript: resource URL', async () => {
+        await expect(
+          service.create(
+            'tg-1',
+            {
+              name: 'Closures',
+              level: 3,
+              content: {
+                ...validContent,
+                resources: [{ title: 'Bad', url: 'javascript:alert(1)' }],
+              },
+            },
+            superCaller,
+          ),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(create).not.toHaveBeenCalled();
+      });
     });
   });
 
@@ -459,6 +577,25 @@ describe('TopicsService', () => {
       await expect(
         service.update('topic-1', { needsContentUpdate: true }, pdpCaller),
       ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('rejects PATCH content whose markdown image is unsafe', async () => {
+      findUnique.mockResolvedValue(topic);
+      topicGroupFindUnique.mockResolvedValue(topicGroup);
+
+      await expect(
+        service.update(
+          'topic-1',
+          {
+            content: {
+              ...validContent,
+              markdown: '## Overview\n![x](javascript:alert(1))',
+            },
+          },
+          superCaller,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
       expect(update).not.toHaveBeenCalled();
     });
 
