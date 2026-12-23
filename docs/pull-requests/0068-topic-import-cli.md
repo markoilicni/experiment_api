@@ -1,6 +1,6 @@
 # Import topics and store Markdown image names
 
-[Pull request #67](https://github.com/markoilicni/experiment_api/pull/67)
+[Pull request #68](https://github.com/markoilicni/experiment_api/pull/68)
 
 ## Summary
 
