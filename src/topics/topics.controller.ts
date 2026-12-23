@@ -210,7 +210,7 @@ export class TopicsController {
   @Get('assets/topics/:fileName')
   @ApiOkResponse({
     description:
-      'Serves a topic image with long Cache-Control and ETag. No JWT. Returns 304 when If-None-Match matches.',
+      'Serves a topic image with long Cache-Control and ETag. No JWT. Returns 304 when If-None-Match matches. SVG responses include CSP and nosniff.',
   })
   @ApiNotFoundResponse({ description: 'Image file not found' })
   async getImage(
@@ -221,6 +221,9 @@ export class TopicsController {
     const result = await this.topicsService.getImage(fileName, ifNoneMatch);
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     res.setHeader('ETag', result.etag);
+    for (const [name, value] of Object.entries(result.headers)) {
+      res.setHeader(name, value);
+    }
     if (result.notModified) {
       res.status(304);
       return;

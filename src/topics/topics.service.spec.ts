@@ -694,6 +694,37 @@ describe('TopicsService', () => {
       expect(update).not.toHaveBeenCalled();
     });
 
+    it('rejects an SVG whose script sits after the first 512 bytes', async () => {
+      findUnique.mockResolvedValue(topic);
+      const pad = '<!--' + 'x'.repeat(520) + '-->';
+      const svg = {
+        buffer: Buffer.from(
+          `<svg xmlns="http://www.w3.org/2000/svg">${pad}<script>alert(1)</script></svg>`,
+        ),
+      } as Express.Multer.File;
+
+      await expect(
+        service.uploadImage('topic-1', svg, superCaller),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('stores a clean SVG and returns hardening headers', async () => {
+      findUnique.mockResolvedValue(topic);
+      const svg = {
+        buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
+      } as Express.Multer.File;
+
+      const saved = await service.uploadImage('topic-1', svg, superCaller);
+      expect(saved.name).toMatch(/^closures-\d+\.svg$/);
+      const served = await service.getImage(saved.name);
+      expect(served.notModified).toBe(false);
+      expect(served.headers).toEqual({
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy':
+          "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      });
+    });
+
     it('forbids PDP upload outside assigned disciplines', async () => {
       findUnique.mockResolvedValue(topic);
       linkFindFirst.mockResolvedValue(null);
@@ -718,8 +749,15 @@ describe('TopicsService', () => {
       const saved = await service.uploadImage('topic-1', png, superCaller);
       const first = await service.getImage(saved.name);
       expect(first.notModified).toBe(false);
+      if (!first.notModified) {
+        expect(first.headers['X-Content-Type-Options']).toBe('nosniff');
+      }
       const second = await service.getImage(saved.name, first.etag);
-      expect(second).toEqual({ notModified: true, etag: first.etag });
+      expect(second).toEqual({
+        notModified: true,
+        etag: first.etag,
+        headers: { 'X-Content-Type-Options': 'nosniff' },
+      });
     });
   });
 });

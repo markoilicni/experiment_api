@@ -40,17 +40,47 @@ export function detectTopicImageKind(buffer: Buffer): TopicImageKind {
   throw new BadRequestException('Topic image must be SVG, PNG, or JPEG');
 }
 
+const SVG_EVENT_HANDLER = /on\w+\s*=/i;
+
+/**
+ * True when SVG text contains script, javascript: URLs, or event handlers.
+ * Scans the full document, not only the prologue.
+ * @param text - Decoded SVG markup.
+ */
+export function svgHasDangerousMarkup(text: string): boolean {
+  const lower = text.toLowerCase();
+  return (
+    lower.includes('<script') ||
+    lower.includes('javascript:') ||
+    SVG_EVENT_HANDLER.test(text)
+  );
+}
+
+/**
+ * Response headers for a served topic image.
+ * SVG gets a strict CSP; every image gets nosniff.
+ * @param contentType - Detected MIME type.
+ */
+export function topicImageServeHeaders(
+  contentType: string,
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    'X-Content-Type-Options': 'nosniff',
+  };
+  if (contentType === 'image/svg+xml') {
+    headers['Content-Security-Policy'] =
+      "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+  }
+  return headers;
+}
+
 function looksLikeSvg(buffer: Buffer): boolean {
-  const head = buffer
-    .subarray(0, Math.min(512, buffer.length))
-    .toString('utf8')
-    .replace(/^\uFEFF/, '')
-    .trimStart()
-    .toLowerCase();
+  const text = buffer.toString('utf8').replace(/^\uFEFF/, '');
+  const head = text.trimStart().slice(0, 512).toLowerCase();
   if (!(head.startsWith('<?xml') || head.startsWith('<svg'))) {
     return false;
   }
-  if (head.includes('<script') || head.includes('javascript:')) {
+  if (svgHasDangerousMarkup(text)) {
     throw new BadRequestException('SVG content is not allowed');
   }
   return head.includes('<svg');

@@ -20,6 +20,7 @@ import {
   saveTopicImageFile,
   topicImageEtag,
   topicImageExists,
+  topicImageServeHeaders,
 } from './topic-image-storage.js';
 import { normalizeTopicSlug, slugifyTopicName } from './topic-slug.js';
 
@@ -307,25 +308,33 @@ export class TopicsService {
     fileName: string,
     ifNoneMatch?: string,
   ): Promise<
-    | { notModified: true; etag: string }
+    | {
+        notModified: true;
+        etag: string;
+        headers: Record<string, string>;
+      }
     | {
         notModified: false;
         etag: string;
         contentType: string;
+        headers: Record<string, string>;
         stream: ReturnType<typeof openTopicImageStream>;
       }
   > {
     if (!topicImageExists(fileName)) {
       throw new NotFoundException(`Topic image ${fileName} not found`);
     }
+    const contentType = contentTypeForKind(kindFromFileName(fileName));
+    const headers = topicImageServeHeaders(contentType);
     const etag = await topicImageEtag(fileName);
     if (ifNoneMatch && ifNoneMatch === etag) {
-      return { notModified: true, etag };
+      return { notModified: true, etag, headers };
     }
     return {
       notModified: false,
       etag,
-      contentType: contentTypeForKind(kindFromFileName(fileName)),
+      contentType,
+      headers,
       stream: openTopicImageStream(fileName),
     };
   }
