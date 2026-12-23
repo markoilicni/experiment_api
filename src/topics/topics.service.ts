@@ -12,7 +12,12 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTopicDto } from './dto/create-topic.dto.js';
 import { TopicContentDto } from './dto/topic-content.dto.js';
 import { UpdateTopicDto } from './dto/update-topic.dto.js';
-import { assertTopicContentIntegrity } from './topic-content-security.js';
+import {
+  assertTopicContentIntegrity,
+  normalizeTopicContentForStorage,
+  presentTopicContent,
+  type TopicContentPayload,
+} from './topic-content-security.js';
 import {
   contentTypeForKind,
   kindFromFileName,
@@ -25,7 +30,7 @@ import {
 import { normalizeTopicSlug, slugifyTopicName } from './topic-slug.js';
 
 function toJsonValue(
-  content: TopicContentDto | null | undefined,
+  content: TopicContentDto | TopicContentPayload | null | undefined,
 ): Prisma.InputJsonValue | typeof Prisma.DbNull | undefined {
   if (content === undefined) {
     return undefined;
@@ -34,6 +39,36 @@ function toJsonValue(
     return Prisma.DbNull;
   }
   return content as unknown as Prisma.InputJsonValue;
+}
+
+/**
+ * Normalizes Markdown image destinations to stored names and checks integrity.
+ * @param content - Write payload, or undefined/null when content is omitted/cleared.
+ * @param topicSlug - Slug that will be stored for this topic.
+ */
+function prepareTopicContent(
+  content: TopicContentDto | null | undefined,
+  topicSlug: string,
+): TopicContentPayload | null | undefined {
+  if (content === undefined || content === null) {
+    return content;
+  }
+  const stored = normalizeTopicContentForStorage(content);
+  assertTopicContentIntegrity(stored, topicSlug);
+  return stored;
+}
+
+/**
+ * Rewrites stored Markdown image names on a topic row for HTTP clients.
+ * @param topic - Topic loaded from Prisma.
+ */
+function presentTopic<T extends { content: Prisma.JsonValue | null }>(
+  topic: T,
+): T {
+  return {
+    ...topic,
+    content: presentTopicContent(topic.content) as T['content'],
+  };
 }
 
 function touchesContentFlags(dto: UpdateTopicDto): boolean {
@@ -115,21 +150,20 @@ export class TopicsService {
     await this.ensureNameAvailable(topicGroupId, dto.name);
     const slug = resolveTopicSlug(dto.name, dto.slug);
     await this.ensureSlugAvailable(slug);
-    if (dto.content) {
-      assertTopicContentIntegrity(dto.content, slug);
-    }
+    const content = prepareTopicContent(dto.content, slug);
 
-    return this.prisma.topic.create({
+    const created = await this.prisma.topic.create({
       data: {
         name: dto.name,
         slug,
         description: dto.description,
         level: dto.level,
         isPdp: dto.isPdp ?? false,
-        content: toJsonValue(dto.content),
+        content: toJsonValue(content),
         topicGroupId,
       },
     });
+    return presentTopic(created);
   }
 
   async createBatch(
@@ -159,13 +193,11 @@ export class TopicsService {
       await this.ensureSlugAvailable(slug);
     }
 
-    dtos.forEach((dto, index) => {
-      if (dto.content) {
-        assertTopicContentIntegrity(dto.content, slugs[index]);
-      }
-    });
+    const contents = dtos.map((dto, index) =>
+      prepareTopicContent(dto.content, slugs[index]),
+    );
 
-    return this.prisma.$transaction(
+    const created = await this.prisma.$transaction(
       dtos.map((dto, index) =>
         this.prisma.topic.create({
           data: {
@@ -174,29 +206,27 @@ export class TopicsService {
             description: dto.description,
             level: dto.level,
             isPdp: dto.isPdp ?? false,
-            content: toJsonValue(dto.content),
+            content: toJsonValue(contents[index]),
             topicGroupId,
           },
         }),
       ),
     );
+    return created.map((topic) => presentTopic(topic));
   }
 
   async findAll(topicGroupId: string) {
     await this.ensureTopicGroupExists(topicGroupId);
 
-    return this.prisma.topic.findMany({
+    const topics = await this.prisma.topic.findMany({
       where: { topicGroupId },
       orderBy: [{ isPdp: 'desc' }, { createdAt: 'desc' }],
     });
+    return topics.map((topic) => presentTopic(topic));
   }
 
   async findOne(id: string) {
-    const topic = await this.prisma.topic.findUnique({ where: { id } });
-    if (!topic) {
-      throw new NotFoundException(`Topic ${id} not found`);
-    }
-    return topic;
+    return presentTopic(await this.loadTopicById(id));
   }
 
   async findBySlug(slug: string) {
@@ -204,11 +234,11 @@ export class TopicsService {
     if (!topic) {
       throw new NotFoundException(`Topic slug ${slug} not found`);
     }
-    return topic;
+    return presentTopic(topic);
   }
 
   async update(id: string, dto: UpdateTopicDto, caller: CatalogWriter) {
-    const topic = await this.findOne(id);
+    const topic = await this.loadTopicById(id);
     const flagPatch = resolveContentUpdateFlags(topic, dto);
     const catalogTouch = touchesCatalogFields(dto);
 
@@ -234,10 +264,11 @@ export class TopicsService {
         );
       }
 
-      return this.prisma.topic.update({
+      const updated = await this.prisma.topic.update({
         where: { id },
         data: flagPatch,
       });
+      return presentTopic(updated);
     }
 
     await this.ensureTopicGroupExists(topic.topicGroupId);
@@ -263,11 +294,9 @@ export class TopicsService {
       }
     }
 
-    if (dto.content) {
-      assertTopicContentIntegrity(dto.content, slug ?? topic.slug);
-    }
+    const content = prepareTopicContent(dto.content, slug ?? topic.slug);
 
-    return this.prisma.topic.update({
+    const updated = await this.prisma.topic.update({
       where: { id },
       data: {
         name: dto.name,
@@ -277,15 +306,16 @@ export class TopicsService {
         isPdp: dto.isPdp,
         topicGroupId: dto.topicGroupId,
         ...(dto.content !== undefined
-          ? { content: toJsonValue(dto.content) }
+          ? { content: toJsonValue(content) }
           : {}),
         ...flagPatch,
       },
     });
+    return presentTopic(updated);
   }
 
   async remove(id: string, caller: CatalogWriter) {
-    const topic = await this.findOne(id);
+    const topic = await this.loadTopicById(id);
     await this.ensureTopicGroupExists(topic.topicGroupId);
     await assertTopicGroupWriteAccess(this.prisma, topic.topicGroupId, caller);
     await this.prisma.topic.delete({ where: { id } });
@@ -299,7 +329,7 @@ export class TopicsService {
     if (!file?.buffer?.length) {
       throw new BadRequestException('Image file is required');
     }
-    const topic = await this.findOne(topicId);
+    const topic = await this.loadTopicById(topicId);
     await assertTopicGroupWriteAccess(this.prisma, topic.topicGroupId, caller);
     return saveTopicImageFile(topic.slug, file.buffer);
   }
@@ -337,6 +367,14 @@ export class TopicsService {
       headers,
       stream: openTopicImageStream(fileName),
     };
+  }
+
+  private async loadTopicById(id: string) {
+    const topic = await this.prisma.topic.findUnique({ where: { id } });
+    if (!topic) {
+      throw new NotFoundException(`Topic ${id} not found`);
+    }
+    return topic;
   }
 
   private async ensureTopicGroupExists(id: string) {

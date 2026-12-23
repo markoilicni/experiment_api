@@ -106,7 +106,7 @@ export class TopicContentDto {
     example:
       '## Overview\nA closure is a function that remembers variables from the scope where it was created.',
     description:
-      'GitHub-flavored Markdown lesson. Raw HTML is rejected. Max 100000 characters.',
+      'GitHub-flavored Markdown lesson. Store image embeds as `{slug}-{n}` file names. GET responses rewrite those names to absolute API asset URLs. Raw HTML is rejected. Max 100000 characters.',
     maxLength: TOPIC_CONTENT_MARKDOWN_MAX,
   })
   @IsString()
@@ -129,7 +129,7 @@ export class TopicContentDto {
   @ApiPropertyOptional({
     type: [TopicImageDto],
     description:
-      'Optional uploaded topic images. Markdown may embed /api/v1/assets/topics/{name}.',
+      'Optional uploaded topic images. Markdown embeds the stored `{slug}-{n}` file name.',
     maxItems: TOPIC_CONTENT_IMAGE_MAX,
   })
   @IsOptional()

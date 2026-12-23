@@ -190,6 +190,31 @@ export function publicTopicImageUrl(fileName: string): string {
   return `/api/v1/assets/topics/${fileName}`;
 }
 
+/**
+ * Public origin used when rewriting stored Markdown image names on read.
+ * `PUBLIC_API_ORIGIN` wins; otherwise `http://localhost:$PORT` (default 3000).
+ */
+export function publicApiOrigin(): string {
+  const configured = process.env.PUBLIC_API_ORIGIN?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, '');
+  }
+  const port = process.env.PORT?.trim() || '3000';
+  return `http://localhost:${port}`;
+}
+
+/**
+ * Absolute GET URL for a stored topic image on the configured API origin.
+ * @param fileName - Stored `{slug}-{n}` file name.
+ * @param origin - API origin; defaults to {@link publicApiOrigin}.
+ */
+export function absoluteTopicImageUrl(
+  fileName: string,
+  origin = publicApiOrigin(),
+): string {
+  return `${origin.replace(/\/+$/, '')}${publicTopicImageUrl(fileName)}`;
+}
+
 export function kindFromFileName(fileName: string): TopicImageKind {
   const ext = fileName.split('.').pop();
   if (ext === 'jpg' || ext === 'png' || ext === 'svg') {

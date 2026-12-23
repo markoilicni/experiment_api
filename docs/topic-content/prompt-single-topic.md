@@ -30,7 +30,7 @@ Rules:
 - markdown must start with ## Overview (2–4 sentences on what the topic is and why it matters).
 - Then one ## heading per section, in teaching order. Short paragraphs. Use - lists only for real enumerations.
 - Put code next to the idea it explains, as a fenced block with a language tag. Prefer the language of the discipline. Add a one-line caption sentence before the fence when the example is not obvious. Omit code when it does not help.
-- If a drawing teaches better than long prose, use a simple teaching SVG: upload as a topic image, put { name, alt? } in images, embed with ![Clear alt text](/api/v1/assets/topics/{name}). Never paste raw SVG/HTML into markdown. Never invent filenames.
+- If a drawing teaches better than long prose, use a simple teaching SVG: upload as a topic image, put { name, alt? } in images, embed with ![Clear alt text]({name}) using the stored {slug}-{n} file name. Never paste raw SVG/HTML into markdown. Never invent filenames.
 - Reliable primary sources may appear as markdown links with clear credit in the lesson when you rely on them. Never invent URLs. Do not add a ## Resources section in markdown; curated links stay in resources (include the same sources there).
 - End markdown with ## Key takeaways as a short bullet list, then ## Common misconceptions as a short bullet list.
 - Use ## for sections and ### only for a necessary subsection. Do not use #.

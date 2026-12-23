@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import {
   TOPIC_IMAGE_FILE_NAME,
-  publicTopicImageUrl,
+  absoluteTopicImageUrl,
   topicImageExists,
 } from './topic-image-storage.js';
 
@@ -82,9 +82,100 @@ export function markdownDestination(raw: string): string {
 }
 
 /**
+ * Reads a stored `{slug}-{n}` name from a Markdown image destination.
+ * Accepts the bare name, the relative asset path, or an absolute asset URL.
+ * @param destination - Markdown image target.
+ * @returns Stored file name, or null when the target is not a topic asset.
+ */
+export function storedTopicImageName(destination: string): string | null {
+  const value = destination.trim();
+  if (isSafeTopicImageName(value)) {
+    return value;
+  }
+  if (value.startsWith(ASSET_PREFIX)) {
+    return safeAssetPathName(value.slice(ASSET_PREFIX.length));
+  }
+  try {
+    const url = new URL(value);
+    if (!url.pathname.startsWith(ASSET_PREFIX)) {
+      return null;
+    }
+    return safeAssetPathName(url.pathname.slice(ASSET_PREFIX.length));
+  } catch {
+    return null;
+  }
+}
+
+function safeAssetPathName(name: string): string | null {
+  if (name.includes('/') || !isSafeTopicImageName(name)) {
+    return null;
+  }
+  return name;
+}
+
+/**
+ * Rewrites Markdown image destinations to stored `{slug}-{n}` names.
+ * Unknown targets are left unchanged so integrity checks can reject them.
+ * @param markdown - Lesson body from a write or import payload.
+ */
+export function normalizeMarkdownImageDestinations(markdown: string): string {
+  return markdown.replace(MARKDOWN_IMAGE, (full, alt: string, rawDest: string) => {
+    const name = storedTopicImageName(markdownDestination(rawDest));
+    return name ? `![${alt}](${name})` : full;
+  });
+}
+
+/**
+ * Rewrites stored Markdown image names to absolute API asset URLs.
+ * @param markdown - Stored lesson body.
+ * @param origin - Public API origin used in the rewritten URLs.
+ */
+export function presentMarkdownImageDestinations(
+  markdown: string,
+  origin?: string,
+): string {
+  return markdown.replace(MARKDOWN_IMAGE, (full, alt: string, rawDest: string) => {
+    const name = storedTopicImageName(markdownDestination(rawDest));
+    return name ? `![${alt}](${absoluteTopicImageUrl(name, origin)})` : full;
+  });
+}
+
+/**
+ * Copies content with Markdown image destinations stored as file names.
+ * @param content - Write payload after DTO validation.
+ */
+export function normalizeTopicContentForStorage(
+  content: TopicContentPayload,
+): TopicContentPayload {
+  return {
+    ...content,
+    markdown: normalizeMarkdownImageDestinations(content.markdown),
+  };
+}
+
+/**
+ * Presents stored topic JSON with Markdown image names rewritten for clients.
+ * Non-object or markdown-less values are returned unchanged.
+ * @param content - `Topic.content` from Prisma.
+ */
+export function presentTopicContent(content: unknown): unknown {
+  if (!isContentRecord(content) || typeof content.markdown !== 'string') {
+    return content;
+  }
+  return {
+    ...content,
+    markdown: presentMarkdownImageDestinations(content.markdown),
+  };
+}
+
+function isContentRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
  * Rejects content that DTO rules cannot fully express, or that the service
- * must re-check before persist. Does not rewrite the payload.
- * @param content - Non-null topic content.
+ * must re-check before persist. Call after {@link normalizeTopicContentForStorage}.
+ * @param content - Non-null topic content with stored image names.
  * @param topicSlug - Slug that will be stored for this topic.
  */
 export function assertTopicContentIntegrity(
@@ -130,15 +221,10 @@ function assertMarkdownImages(
 ): void {
   for (const match of markdown.matchAll(MARKDOWN_IMAGE)) {
     const destination = markdownDestination(match[2] ?? '');
-    if (!destination.startsWith(ASSET_PREFIX)) {
+    const name = storedTopicImageName(destination);
+    if (!name || destination !== name) {
       throw new BadRequestException(
-        'Markdown images must use /api/v1/assets/topics/{name}',
-      );
-    }
-    const name = destination.slice(ASSET_PREFIX.length);
-    if (destination !== publicTopicImageUrl(name)) {
-      throw new BadRequestException(
-        'Markdown images must use /api/v1/assets/topics/{name}',
+        'Markdown images must use the stored topic image name',
       );
     }
     assertTopicOwnedImage(name, topicSlug);

@@ -239,15 +239,25 @@ describe('TopicsService', () => {
             '## Overview\nSee ![diagram](/api/v1/assets/topics/closures-1.png).',
           images: [{ name: 'closures-1.png', alt: 'diagram' }],
         };
+        const stored = {
+          ...content,
+          markdown: '## Overview\nSee ![diagram](closures-1.png).',
+        };
+        create.mockResolvedValue({ ...topic, content: stored });
 
-        await service.create(
+        const result = await service.create(
           'tg-1',
           { name: 'Closures', level: 3, content },
           superCaller,
         );
 
         expect(create).toHaveBeenCalledWith({
-          data: expect.objectContaining({ content }),
+          data: expect.objectContaining({ content: stored }),
+        });
+        expect(result.content).toEqual({
+          ...stored,
+          markdown:
+            '## Overview\nSee ![diagram](http://localhost:3000/api/v1/assets/topics/closures-1.png).',
         });
       });
 
@@ -292,7 +302,7 @@ describe('TopicsService', () => {
         expect(create).not.toHaveBeenCalled();
       });
 
-      it('rejects a markdown image that is not a topic asset URL', async () => {
+      it('rejects a markdown image that is not a stored topic image name', async () => {
         await expect(
           service.create(
             'tg-1',
@@ -393,6 +403,28 @@ describe('TopicsService', () => {
         orderBy: [{ isPdp: 'desc' }, { createdAt: 'desc' }],
       });
       expect(result).toEqual([topic]);
+    });
+
+    it('rewrites stored markdown image names to the public API origin', async () => {
+      topicGroupFindUnique.mockResolvedValue(topicGroup);
+      findMany.mockResolvedValue([
+        {
+          ...topic,
+          content: {
+            ...validContent,
+            markdown: '## Overview\n![d](closures-1.png)',
+            images: [{ name: 'closures-1.png' }],
+          },
+        },
+      ]);
+
+      const [listed] = await service.findAll('tg-1');
+      expect(listed.content).toEqual({
+        ...validContent,
+        markdown:
+          '## Overview\n![d](http://localhost:3000/api/v1/assets/topics/closures-1.png)',
+        images: [{ name: 'closures-1.png' }],
+      });
     });
   });
 

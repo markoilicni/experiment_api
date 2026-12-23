@@ -5,9 +5,11 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   TOPIC_IMAGE_MAX_BYTES,
+  absoluteTopicImageUrl,
   assertSafeTopicImageName,
   detectTopicImageKind,
   nextTopicImageCounter,
+  publicApiOrigin,
   saveTopicImageFile,
   svgHasDangerousMarkup,
   topicImageEtag,
@@ -151,5 +153,37 @@ describe('topic image counters and etag', () => {
     const second = await topicImageEtag(saved.name);
     expect(first).toBe(second);
     expect(first.startsWith('"')).toBe(true);
+  });
+});
+
+describe('publicApiOrigin', () => {
+  const originalOrigin = process.env.PUBLIC_API_ORIGIN;
+  const originalPort = process.env.PORT;
+
+  afterEach(() => {
+    if (originalOrigin === undefined) {
+      delete process.env.PUBLIC_API_ORIGIN;
+    } else {
+      process.env.PUBLIC_API_ORIGIN = originalOrigin;
+    }
+    if (originalPort === undefined) {
+      delete process.env.PORT;
+    } else {
+      process.env.PORT = originalPort;
+    }
+  });
+
+  it('uses PUBLIC_API_ORIGIN and strips a trailing slash', () => {
+    process.env.PUBLIC_API_ORIGIN = 'https://pdp-api.domain.com/';
+    expect(publicApiOrigin()).toBe('https://pdp-api.domain.com');
+    expect(absoluteTopicImageUrl('closures-1.png')).toBe(
+      'https://pdp-api.domain.com/api/v1/assets/topics/closures-1.png',
+    );
+  });
+
+  it('falls back to localhost and PORT', () => {
+    delete process.env.PUBLIC_API_ORIGIN;
+    process.env.PORT = '3000';
+    expect(publicApiOrigin()).toBe('http://localhost:3000');
   });
 });

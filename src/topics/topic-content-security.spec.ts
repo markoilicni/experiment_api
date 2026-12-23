@@ -8,6 +8,9 @@ import {
   containsRawHtml,
   isHttpsUrl,
   markdownDestination,
+  normalizeMarkdownImageDestinations,
+  presentMarkdownImageDestinations,
+  storedTopicImageName,
 } from './topic-content-security.js';
 
 const content = {
@@ -30,6 +33,31 @@ describe('topic content security helpers', () => {
     expect(
       markdownDestination('/api/v1/assets/topics/closures-1.png "x"'),
     ).toBe('/api/v1/assets/topics/closures-1.png');
+  });
+
+  it('reads a stored image name from bare, relative, and absolute targets', () => {
+    expect(storedTopicImageName('closures-1.png')).toBe('closures-1.png');
+    expect(storedTopicImageName('/api/v1/assets/topics/closures-1.png')).toBe(
+      'closures-1.png',
+    );
+    expect(
+      storedTopicImageName(
+        'http://localhost:3000/api/v1/assets/topics/closures-1.png',
+      ),
+    ).toBe('closures-1.png');
+    expect(storedTopicImageName('https://evil.example/x.png')).toBeNull();
+  });
+
+  it('normalizes write markdown to stored names and presents absolute URLs', () => {
+    const stored = normalizeMarkdownImageDestinations(
+      '## Overview\n![d](/api/v1/assets/topics/closures-1.png)',
+    );
+    expect(stored).toBe('## Overview\n![d](closures-1.png)');
+    expect(
+      presentMarkdownImageDestinations(stored, 'https://pdp-api.domain.com'),
+    ).toBe(
+      '## Overview\n![d](https://pdp-api.domain.com/api/v1/assets/topics/closures-1.png)',
+    );
   });
 });
 
@@ -54,7 +82,7 @@ describe('assertTopicContentIntegrity', () => {
         {
           ...content,
           markdown:
-            '## Overview\n![d](/api/v1/assets/topics/closures-1.png) [MDN](https://developer.mozilla.org/)',
+            '## Overview\n![d](closures-1.png) [MDN](https://developer.mozilla.org/)',
           images: [{ name: 'closures-1.png' }],
         },
         'closures',
