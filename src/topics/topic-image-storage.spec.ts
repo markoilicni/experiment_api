@@ -9,7 +9,9 @@ import {
   detectTopicImageKind,
   nextTopicImageCounter,
   saveTopicImageFile,
+  svgHasDangerousMarkup,
   topicImageEtag,
+  topicImageServeHeaders,
 } from './topic-image-storage.js';
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
@@ -30,10 +32,65 @@ describe('detectTopicImageKind', () => {
       BadRequestException,
     );
     expect(() =>
+      detectTopicImageKind(Buffer.from('<svg><script>alert(1)</script></svg>')),
+    ).toThrow(BadRequestException);
+  });
+
+  it('rejects script, javascript URLs, and handlers after the prologue', () => {
+    const pad = '<!--' + 'x'.repeat(520) + '-->';
+    expect(() =>
       detectTopicImageKind(
-        Buffer.from('<svg><script>alert(1)</script></svg>'),
+        Buffer.from(
+          `<svg xmlns="http://www.w3.org/2000/svg">${pad}<script>alert(1)</script></svg>`,
+        ),
       ),
     ).toThrow(BadRequestException);
+    expect(() =>
+      detectTopicImageKind(
+        Buffer.from(
+          `<svg xmlns="http://www.w3.org/2000/svg">${pad}<a href="javascript:alert(1)">x</a></svg>`,
+        ),
+      ),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      detectTopicImageKind(
+        Buffer.from(
+          `<svg xmlns="http://www.w3.org/2000/svg">${pad}<rect onload="alert(1)" /></svg>`,
+        ),
+      ),
+    ).toThrow(BadRequestException);
+  });
+
+  it('accepts a clean svg with markup after the prologue', () => {
+    const pad = '<!--' + 'x'.repeat(520) + '-->';
+    expect(
+      detectTopicImageKind(
+        Buffer.from(
+          `<svg xmlns="http://www.w3.org/2000/svg">${pad}<rect width="1" height="1" /></svg>`,
+        ),
+      ),
+    ).toBe('svg');
+  });
+});
+
+describe('svgHasDangerousMarkup', () => {
+  it('flags delayed payloads case-insensitively', () => {
+    expect(svgHasDangerousMarkup('<svg></svg>')).toBe(false);
+    expect(svgHasDangerousMarkup('<svg><SCRIPT></SCRIPT></svg>')).toBe(true);
+    expect(svgHasDangerousMarkup('<svg ONLOAD="x"></svg>')).toBe(true);
+  });
+});
+
+describe('topicImageServeHeaders', () => {
+  it('adds CSP only for svg and nosniff for every image', () => {
+    expect(topicImageServeHeaders('image/png')).toEqual({
+      'X-Content-Type-Options': 'nosniff',
+    });
+    expect(topicImageServeHeaders('image/svg+xml')).toEqual({
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy':
+        "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    });
   });
 });
 

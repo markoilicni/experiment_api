@@ -144,12 +144,20 @@ describe('TopicsService', () => {
         keyTakeaways: ['A'],
         interviewMisconceptions: [],
         resources: [
-          { title: 'Doc', url: 'https://example.com', why: 'Primary reference' },
+          {
+            title: 'Doc',
+            url: 'https://example.com',
+            why: 'Primary reference',
+          },
         ],
       };
       create.mockResolvedValue({ ...topic, content });
 
-      await service.create('tg-1', { name: 'Closures', level: 3, content }, superCaller);
+      await service.create(
+        'tg-1',
+        { name: 'Closures', level: 3, content },
+        superCaller,
+      );
 
       expect(create).toHaveBeenCalledWith({
         data: {
@@ -170,9 +178,7 @@ describe('TopicsService', () => {
       findFirst.mockResolvedValue(null);
       create.mockResolvedValue(topic);
 
-      await service.create(
-        'tg-1',
-        { name: 'Closures', level: 3 }, pdpCaller);
+      await service.create('tg-1', { name: 'Closures', level: 3 }, pdpCaller);
 
       expect(linkFindFirst).toHaveBeenCalled();
       expect(create).toHaveBeenCalled();
@@ -183,9 +189,7 @@ describe('TopicsService', () => {
       linkFindFirst.mockResolvedValue(null);
 
       await expect(
-        service.create(
-        'tg-1',
-        { name: 'Closures', level: 3 }, pdpCaller),
+        service.create('tg-1', { name: 'Closures', level: 3 }, pdpCaller),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(create).not.toHaveBeenCalled();
     });
@@ -195,9 +199,7 @@ describe('TopicsService', () => {
       findFirst.mockResolvedValue(topic);
 
       await expect(
-        service.create(
-        'tg-1',
-        { name: 'Closures', level: 3 }, superCaller),
+        service.create('tg-1', { name: 'Closures', level: 3 }, superCaller),
       ).rejects.toBeInstanceOf(ConflictException);
     });
 
@@ -252,8 +254,10 @@ describe('TopicsService', () => {
 
       await expect(
         service.createBatch(
-        'tg-1',
-        [{ name: 'Closures', level: 1 }], superCaller),
+          'tg-1',
+          [{ name: 'Closures', level: 1 }],
+          superCaller,
+        ),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(transaction).not.toHaveBeenCalled();
     });
@@ -518,9 +522,9 @@ describe('TopicsService', () => {
     it('throws NotFoundException when missing', async () => {
       findUnique.mockResolvedValue(null);
 
-      await expect(service.remove('missing', superCaller)).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+      await expect(
+        service.remove('missing', superCaller),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 
@@ -553,6 +557,37 @@ describe('TopicsService', () => {
       expect(update).not.toHaveBeenCalled();
     });
 
+    it('rejects an SVG whose script sits after the first 512 bytes', async () => {
+      findUnique.mockResolvedValue(topic);
+      const pad = '<!--' + 'x'.repeat(520) + '-->';
+      const svg = {
+        buffer: Buffer.from(
+          `<svg xmlns="http://www.w3.org/2000/svg">${pad}<script>alert(1)</script></svg>`,
+        ),
+      } as Express.Multer.File;
+
+      await expect(
+        service.uploadImage('topic-1', svg, superCaller),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('stores a clean SVG and returns hardening headers', async () => {
+      findUnique.mockResolvedValue(topic);
+      const svg = {
+        buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
+      } as Express.Multer.File;
+
+      const saved = await service.uploadImage('topic-1', svg, superCaller);
+      expect(saved.name).toMatch(/^closures-\d+\.svg$/);
+      const served = await service.getImage(saved.name);
+      expect(served.notModified).toBe(false);
+      expect(served.headers).toEqual({
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy':
+          "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      });
+    });
+
     it('forbids PDP upload outside assigned disciplines', async () => {
       findUnique.mockResolvedValue(topic);
       linkFindFirst.mockResolvedValue(null);
@@ -577,8 +612,15 @@ describe('TopicsService', () => {
       const saved = await service.uploadImage('topic-1', png, superCaller);
       const first = await service.getImage(saved.name);
       expect(first.notModified).toBe(false);
+      if (!first.notModified) {
+        expect(first.headers['X-Content-Type-Options']).toBe('nosniff');
+      }
       const second = await service.getImage(saved.name, first.etag);
-      expect(second).toEqual({ notModified: true, etag: first.etag });
+      expect(second).toEqual({
+        notModified: true,
+        etag: first.etag,
+        headers: { 'X-Content-Type-Options': 'nosniff' },
+      });
     });
   });
 });
