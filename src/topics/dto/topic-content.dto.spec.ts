@@ -24,43 +24,30 @@ describe('TopicContentDto', () => {
     expect(errors).toHaveLength(0);
   });
 
-  it('rejects oversized markdown', async () => {
-    const errors = await validateContent({
-      ...valid,
-      markdown: 'x'.repeat(100_001),
-    });
-    expect(errors.some((error) => error.property === 'markdown')).toBe(true);
-  });
-
-  it('rejects a javascript: resource URL', async () => {
-    const errors = await validateContent({
-      ...valid,
-      resources: [{ title: 'Bad', url: 'javascript:alert(1)' }],
-    });
-    expect(errors.some((error) => error.property === 'resources')).toBe(true);
-  });
-
-  it('rejects raw HTML in markdown', async () => {
-    const errors = await validateContent({
-      ...valid,
-      markdown: '## Overview\n<script>alert(1)</script>',
-    });
-    expect(errors.some((error) => error.property === 'markdown')).toBe(true);
-  });
-
-  it('rejects http resource URLs', async () => {
-    const errors = await validateContent({
-      ...valid,
-      resources: [{ title: 'Doc', url: 'http://example.com' }],
-    });
-    expect(errors.some((error) => error.property === 'resources')).toBe(true);
-  });
-
-  it('rejects an unsafe image name', async () => {
-    const errors = await validateContent({
-      ...valid,
-      images: [{ name: '../closures-1.png' }],
-    });
-    expect(errors.some((error) => error.property === 'images')).toBe(true);
+  it.each([
+    ['oversized markdown', { markdown: 'x'.repeat(100_001) }, 'markdown'],
+    [
+      'a javascript: resource URL',
+      { resources: [{ title: 'Bad', url: 'javascript:alert(1)' }] },
+      'resources',
+    ],
+    [
+      'raw HTML in markdown',
+      { markdown: '## Overview\n<script>alert(1)</script>' },
+      'markdown',
+    ],
+    [
+      'http resource URLs',
+      { resources: [{ title: 'Doc', url: 'http://example.com' }] },
+      'resources',
+    ],
+    [
+      'an unsafe image name',
+      { images: [{ name: '../closures-1.png' }] },
+      'images',
+    ],
+  ])('rejects %s', async (_label, patch, property) => {
+    const errors = await validateContent({ ...valid, ...patch });
+    expect(errors.some((error) => error.property === property)).toBe(true);
   });
 });

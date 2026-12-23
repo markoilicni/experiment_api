@@ -17,8 +17,8 @@ export const TOPIC_CONTENT_RESOURCE_URL_MAX = 2048;
 export const TOPIC_CONTENT_IMAGE_MAX = 50;
 export const TOPIC_CONTENT_IMAGE_ALT_MAX = 200;
 
-const MARKDOWN_IMAGE = /!\[([^\]]*)\]\(\s*([^)]+?)\s*\)/g;
-const MARKDOWN_LINK = /(?<!!)\[[^\]]*\]\(\s*([^)]+?)\s*\)/g;
+const MARKDOWN_IMAGE = /!\[([^\]]*)\]\(([^)]+)\)/g;
+const MARKDOWN_LINK = /(?<!!)\[[^\]]*\]\(([^)]+)\)/g;
 const ASSET_PREFIX = '/api/v1/assets/topics/';
 
 export type TopicContentImage = {
@@ -129,7 +129,7 @@ function assertMarkdownImages(
   declared: Set<string>,
 ): void {
   for (const match of markdown.matchAll(MARKDOWN_IMAGE)) {
-    const destination = markdownDestination(match[2]);
+    const destination = markdownDestination(match[2] ?? '');
     if (!destination.startsWith(ASSET_PREFIX)) {
       throw new BadRequestException(
         'Markdown images must use /api/v1/assets/topics/{name}',
@@ -152,7 +152,7 @@ function assertMarkdownImages(
 
 function assertMarkdownLinks(markdown: string): void {
   for (const match of markdown.matchAll(MARKDOWN_LINK)) {
-    const destination = markdownDestination(match[1]);
+    const destination = markdownDestination(match[1] ?? '');
     if (!isHttpsUrl(destination)) {
       throw new BadRequestException('Markdown links must use https');
     }
