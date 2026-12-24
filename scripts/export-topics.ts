@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { parseExportTopicsArgs } from './export-topics-args.js';
-import { exportTopics } from './export-topics-run.js';
+import { exportTopics } from '../src/content-jobs/export-topics-run.js';
 
 /**
  * CLI entry: export topics that still need content work.

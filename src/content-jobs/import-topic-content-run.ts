@@ -1,7 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import type { Prisma } from '@prisma/client';
 import { prepareImportedTopicContent } from './import-topics-content.js';
-import type { ImportTopicContentArgs } from './import-topic-content-args.js';
+
+export type ImportTopicContentArgs = {
+  filledDir: string;
+};
 
 export type ImportTopicContentSkip = {
   slug: string;
@@ -24,7 +28,7 @@ export type ImportTopicContentPrisma = {
     update: (args: {
       where: { id: string };
       data: {
-        content: unknown;
+        content: Prisma.InputJsonValue;
         needsContentUpdate: boolean;
         contentUpdateNote: null;
       };
@@ -95,7 +99,7 @@ async function importFilledRow(
     await prisma.topic.update({
       where: { id: topic.id },
       data: {
-        content,
+        content: content as Prisma.InputJsonValue,
         needsContentUpdate: false,
         contentUpdateNote: null,
       },

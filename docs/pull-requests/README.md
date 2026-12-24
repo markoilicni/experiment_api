@@ -42,3 +42,4 @@ Each merged pull request keeps its description here, in `docs/pull-requests/`. T
 | [#77](https://github.com/markoilicni/experiment_api/pull/77) | [Generate topic content with the local agent CLI](0077-generate-topics.md) |
 | [#78](https://github.com/markoilicni/experiment_api/pull/78) | [Import filled topic content JSON into the database](0078-import-topic-content.md) |
 | [#79](https://github.com/markoilicni/experiment_api/pull/79) | [Run the topic content pipeline as an OS job](0079-content-job.md) |
+| [#80](https://github.com/markoilicni/experiment_api/pull/80) | [Experimental SUPER endpoints to start and watch a content job](0080-content-job-api.md) |

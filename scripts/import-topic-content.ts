@@ -3,7 +3,7 @@ import { parseImportTopicContentArgs } from './import-topic-content-args.js';
 import {
   formatImportTopicContentReport,
   importTopicContent,
-} from './import-topic-content-run.js';
+} from '../src/content-jobs/import-topic-content-run.js';
 
 /**
  * CLI entry: write filled topic content and clear update flags.

@@ -1,6 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, relative, resolve } from 'node:path';
-import { parseTopicContentDraft, parseTopicContentPayload } from '../src/topics/topic-content-parse.js';
+import {
+  parseTopicContentDraft,
+  parseTopicContentPayload,
+} from '../topics/topic-content-parse.js';
 import {
   assertTopicContentIntegrity,
   markdownDestination,
@@ -8,8 +11,8 @@ import {
   storedTopicImageName,
   type TopicContentImage,
   type TopicContentPayload,
-} from '../src/topics/topic-content-security.js';
-import { saveTopicImageFile } from '../src/topics/topic-image-storage.js';
+} from '../topics/topic-content-security.js';
+import { saveTopicImageFile } from '../topics/topic-image-storage.js';
 
 const MARKDOWN_IMAGE = /!\[([^\]]*)\]\(([^)]+)\)/g;
 const LOCAL_IMAGE_NAME = /^[A-Za-z0-9._-]+\.(?:svg|png|jpe?g)$/i;
@@ -70,7 +73,9 @@ async function rememberImage(
   try {
     buffer = await readFile(filePath);
   } catch {
-    throw new Error(`Local image ${localName} is missing from the data directory`);
+    throw new Error(
+      `Local image ${localName} is missing from the data directory`,
+    );
   }
   const saved = await saveTopicImageFile(topicSlug, buffer);
   localToStored.set(localName, saved.name);
@@ -86,7 +91,9 @@ function collectStoredImages(
     const name =
       storedTopicImageName(image.name) ?? localToStored.get(image.name);
     if (!name) {
-      throw new Error(`Image ${image.name} is not a stored or local topic image`);
+      throw new Error(
+        `Image ${image.name} is not a stored or local topic image`,
+      );
     }
     images.set(name, image.alt ? { name, alt: image.alt } : { name });
   }
@@ -105,16 +112,19 @@ function rewriteMarkdownImages(
   markdown: string,
   localToStored: Map<string, string>,
 ): string {
-  return markdown.replace(MARKDOWN_IMAGE, (full, alt: string, rawDest: string) => {
-    const destination = markdownDestination(rawDest);
-    const stored = storedTopicImageName(destination);
-    if (stored) {
-      return `![${alt}](${stored})`;
-    }
-    const localName = localImageFileName(destination);
-    const mapped = localName ? localToStored.get(localName) : undefined;
-    return mapped ? `![${alt}](${mapped})` : full;
-  });
+  return markdown.replace(
+    MARKDOWN_IMAGE,
+    (full, alt: string, rawDest: string) => {
+      const destination = markdownDestination(rawDest);
+      const stored = storedTopicImageName(destination);
+      if (stored) {
+        return `![${alt}](${stored})`;
+      }
+      const localName = localImageFileName(destination);
+      const mapped = localName ? localToStored.get(localName) : undefined;
+      return mapped ? `![${alt}](${mapped})` : full;
+    },
+  );
 }
 
 function markdownImageDestinations(markdown: string): string[] {
@@ -133,7 +143,9 @@ function resolveLocalImagePath(dataDir: string, fileName: string): string {
   const resolvedFile = resolve(resolvedDir, fileName);
   const relativePath = relative(resolvedDir, resolvedFile);
   if (relativePath.startsWith('..') || isAbsolute(relativePath)) {
-    throw new Error(`Local image ${fileName} must stay inside the data directory`);
+    throw new Error(
+      `Local image ${fileName} must stay inside the data directory`,
+    );
   }
   return resolvedFile;
 }
