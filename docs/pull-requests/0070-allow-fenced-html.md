@@ -1,6 +1,6 @@
 # Allow HTML and JavaScript inside Markdown code
 
-[Pull request #69](https://github.com/markoilicni/experiment_api/pull/69)
+[Pull request #70](https://github.com/markoilicni/experiment_api/pull/70)
 
 ## Summary
 
