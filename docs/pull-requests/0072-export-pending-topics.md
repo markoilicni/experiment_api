@@ -1,6 +1,6 @@
 # Export topics that need content into JSON
 
-[Pull request #71](https://github.com/markoilicni/experiment_api/pull/71)
+[Pull request #72](https://github.com/markoilicni/experiment_api/pull/72)
 
 ## Summary
 

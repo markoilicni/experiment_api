@@ -38,4 +38,4 @@ Each merged pull request keeps its description here, in `docs/pull-requests/`. T
 | [#66](https://github.com/markoilicni/experiment_api/pull/66) | [Harden topic SVG upload scan and serve headers](0066-svg-upload-hardening.md) |
 | [#68](https://github.com/markoilicni/experiment_api/pull/68) | [Import topics and store Markdown image names](0068-topic-import-cli.md) |
 | [#70](https://github.com/markoilicni/experiment_api/pull/70) | [Allow HTML and JavaScript inside Markdown code](0070-allow-fenced-html.md) |
-| [#71](https://github.com/markoilicni/experiment_api/pull/71) | [Export topics that need content into JSON](0071-export-pending-topics.md) |
+| [#72](https://github.com/markoilicni/experiment_api/pull/72) | [Export topics that need content into JSON](0072-export-pending-topics.md) |
