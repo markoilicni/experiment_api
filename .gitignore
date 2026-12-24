@@ -14,3 +14,7 @@ uploads/avatars/*
 # Local topic image assets (phase 1 disk storage)
 assets/topics/*
 !assets/topics/.gitkeep
+
+# Content job lock and scratch output
+.content-job.lock
+work/

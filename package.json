@@ -26,7 +26,8 @@
     "import:topics": "tsx scripts/import-topics.ts",
     "export:topics": "tsx scripts/export-topics.ts",
     "generate:topics": "tsx scripts/generate-topics.ts",
-    "import:topic-content": "tsx scripts/import-topic-content.ts"
+    "import:topic-content": "tsx scripts/import-topic-content.ts",
+    "content:job": "tsx scripts/content-job.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

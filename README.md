@@ -71,4 +71,14 @@ npm run import:topic-content -- ../topics-filled
 
 The command reads `filled.json` from that directory, finds each topic by `id`, copies local Markdown images to stored `{slug}-{n}` names, writes `content`, and clears `needsContentUpdate` and `contentUpdateNote`. Invalid or missing rows are skipped and listed. The command exits non-zero if any row was skipped.
 
+## Content job
+
+The API server does not need to be running. The machine needs the API package, a logged-in `agent` CLI, and `DATABASE_URL` for the target database.
+
+```bash
+npm run content:job -- --limit=10 --work-dir=work/content-job
+```
+
+The job exports pending topics, generates one batch, and imports the filled content. Only one job may run at a time. Missing `agent`, a logged-out session, a busy lock, or a skipped import row exits non-zero.
+
 Architecture notes: see `../docs/architecture-decisions-webservice.md`.
