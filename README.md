@@ -50,4 +50,15 @@ npm run export:topics -- ../topics-pending.json
 
 The command writes topics from every group that have empty `content`, or `needsContentUpdate` with a non-empty `contentUpdateNote`. Each row includes `topicGroupSlug` and the topic fields. Empty content is omitted; stored content JSON is copied as-is, including image file names. The file is a JSON array sorted by group slug, then level, then name. An empty result writes `[]`. A missing output path or unknown flag exits non-zero.
 
+## Generate topics
+
+The API server does not need to be running. The local Cursor Agent CLI (`agent`) must be installed and logged in.
+
+```bash
+npm run generate:topics -- ../topics-pending.json ../topics-filled
+npm run generate:topics -- --limit=5 --model=auto ../topics-pending.json ../topics-filled
+```
+
+The command takes the first N rows from the export JSON (default 10, max 20) and asks the agent to write `filled.json`, `progress.json`, and any teaching SVG files into the output directory. It does not write the database. Agent instructions live in `docs/topic-content/prompt-cli-fill.md`. Missing `agent`, a logged-out session, or invalid `filled.json` exits non-zero.
+
 Architecture notes: see `../docs/architecture-decisions-webservice.md`.
