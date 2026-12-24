@@ -40,4 +40,14 @@ The catalog file is a JSON array of `{ name, slug, description?, isPdp?, level }
 
 Incomplete or duplicate rows are skipped and listed. An existing topic in the target group is reused so a later run can attach content. The command exits non-zero if any row was skipped or the group/file cannot be read.
 
+## Export topics
+
+The API server does not need to be running. Run from this package so Prisma can read `.env`.
+
+```bash
+npm run export:topics -- ../topics-pending.json
+```
+
+The command writes topics from every group that have empty `content`, or `needsContentUpdate` with a non-empty `contentUpdateNote`. Each row includes `topicGroupSlug` and the topic fields. Empty content is omitted; stored content JSON is copied as-is, including image file names. The file is a JSON array sorted by group slug, then level, then name. An empty result writes `[]`. A missing output path or unknown flag exits non-zero.
+
 Architecture notes: see `../docs/architecture-decisions-webservice.md`.
