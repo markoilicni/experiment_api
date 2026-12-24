@@ -34,7 +34,7 @@ class NoRawHtmlConstraint implements ValidatorConstraintInterface {
   }
 
   defaultMessage(): string {
-    return 'markdown must not contain raw HTML';
+    return 'markdown must not contain raw HTML outside closed code';
   }
 }
 
@@ -106,7 +106,7 @@ export class TopicContentDto {
     example:
       '## Overview\nA closure is a function that remembers variables from the scope where it was created.',
     description:
-      'GitHub-flavored Markdown lesson. Store image embeds as `{slug}-{n}` file names. GET responses rewrite those names to absolute API asset URLs. Raw HTML is rejected. Max 100000 characters.',
+      'GitHub-flavored Markdown lesson. Store image embeds as `{slug}-{n}` file names. GET responses rewrite those names to absolute API asset URLs. Raw HTML is rejected unless it is inside closed Markdown code. Max 100000 characters.',
     maxLength: TOPIC_CONTENT_MARKDOWN_MAX,
   })
   @IsString()

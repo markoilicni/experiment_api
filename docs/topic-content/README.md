@@ -21,7 +21,7 @@ Documented shape for `Topic.content` (Prisma `Json?`). Runtime validation in `To
 Create and PATCH reject bad `content` with 400. The API does not sanitize and save.
 
 - `summary` max 500 characters; `markdown` max 100000 characters
-- Raw HTML in `markdown` is rejected
+- Raw HTML in `markdown` is rejected unless it is inside a closed fenced block or inline code span
 - `resources`: at most 20 items; `title` max 200; `why` max 500; `url` must be `https`
 - Inline Markdown links must be `https`; stored Markdown images must be the `{slug}-{n}` file name
 - Writes also accept `/api/v1/assets/topics/{name}` or an absolute API asset URL and store only the file name

@@ -62,7 +62,7 @@ function parseTopicContentShape(
     TOPIC_CONTENT_MARKDOWN_MAX,
   );
   if (containsRawHtml(markdown)) {
-    throw new Error('markdown must not contain raw HTML');
+    throw new Error('markdown must not contain raw HTML outside closed code');
   }
   if (!Array.isArray(value.resources)) {
     throw new Error('resources must be an array');
