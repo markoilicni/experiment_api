@@ -1,7 +1,10 @@
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Prisma } from '@prisma/client';
-import type { ExportTopicsArgs } from './export-topics-args.js';
+
+export type ExportTopicsArgs = {
+  outputPath: string;
+};
 
 export type ExportTopicRow = {
   id: string;

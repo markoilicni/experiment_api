@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { normalizeTopicSlug } from '../src/topics/topic-slug.js';
-import { prepareImportedTopicContent } from './import-topics-content.js';
+import { prepareImportedTopicContent } from '../src/content-jobs/import-topics-content.js';
 import type { ImportTopicsArgs } from './import-topics-args.js';
 
 export type CatalogTopicInput = {
@@ -106,12 +106,7 @@ export async function importTopics(
       if (!stored || !args.topicDataDir) {
         continue;
       }
-      await importTopicContent(
-        prisma,
-        stored,
-        args.topicDataDir,
-        report,
-      );
+      await importTopicContent(prisma, stored, args.topicDataDir, report);
     } catch (error) {
       report.skipped.push({
         slug: topic.slug,
@@ -195,7 +190,9 @@ async function importTopicContent(
 }
 
 async function readCatalog(catalogPath: string): Promise<unknown[]> {
-  const raw = JSON.parse(await readFile(resolve(catalogPath), 'utf8')) as unknown;
+  const raw = JSON.parse(
+    await readFile(resolve(catalogPath), 'utf8'),
+  ) as unknown;
   if (!Array.isArray(raw)) {
     throw new Error('Catalog JSON must be an array of topics');
   }
@@ -210,7 +207,11 @@ function parseCatalogTopic(
   | { ok: false; slug: string; reason: string } {
   const fallbackSlug = `row-${index + 1}`;
   if (!isRecord(value)) {
-    return { ok: false, slug: fallbackSlug, reason: 'Topic row must be an object' };
+    return {
+      ok: false,
+      slug: fallbackSlug,
+      reason: 'Topic row must be an object',
+    };
   }
   const slugValue = typeof value.slug === 'string' ? value.slug : fallbackSlug;
   if (typeof value.name !== 'string' || value.name.trim().length === 0) {
@@ -225,10 +226,21 @@ function parseCatalogTopic(
     value.level < 1 ||
     value.level > 7
   ) {
-    return { ok: false, slug: value.slug, reason: 'level must be an integer from 1 to 7' };
+    return {
+      ok: false,
+      slug: value.slug,
+      reason: 'level must be an integer from 1 to 7',
+    };
   }
-  if (value.description !== undefined && typeof value.description !== 'string') {
-    return { ok: false, slug: value.slug, reason: 'description must be a string' };
+  if (
+    value.description !== undefined &&
+    typeof value.description !== 'string'
+  ) {
+    return {
+      ok: false,
+      slug: value.slug,
+      reason: 'description must be a string',
+    };
   }
   if (value.isPdp !== undefined && typeof value.isPdp !== 'boolean') {
     return { ok: false, slug: value.slug, reason: 'isPdp must be a boolean' };

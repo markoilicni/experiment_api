@@ -81,4 +81,13 @@ npm run content:job -- --limit=10 --work-dir=work/content-job
 
 The job exports pending topics, generates one batch, and imports the filled content. Only one job may run at a time. Missing `agent`, a logged-out session, a busy lock, or a skipped import row exits non-zero.
 
+## Content job API (experimental)
+
+SUPER may start the same job from the API. The OS command remains the primary path.
+
+- `GET /api/v1/topics/content-jobs/current` — current or last status
+- `POST /api/v1/topics/content-jobs` — start when idle (`202`); `409` with the current status when a job is already running
+
+Status includes `state`, `remaining`, `total`, `currentSlug`, and `error`.
+
 Architecture notes: see `../docs/architecture-decisions-webservice.md`.

@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { parseTopicContentDraft } from '../src/topics/topic-content-parse.js';
+import { parseTopicContentDraft } from '../topics/topic-content-parse.js';
 import {
   assertAgentReady,
   defaultAgentRunner,

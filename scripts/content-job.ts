@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
-import { parseContentJobArgs } from './content-job-args.js';
-import { runContentJob } from './content-job-run.js';
+import { parseContentJobArgs } from '../src/content-jobs/content-job-args.js';
+import { runContentJob } from '../src/content-jobs/content-job-run.js';
 
 /**
  * CLI entry: export pending topics, generate a batch, and import content.

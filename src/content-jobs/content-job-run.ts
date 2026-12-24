@@ -29,6 +29,7 @@ export type ContentJobResult = {
 export type ContentJobDeps = {
   runner?: AgentRunner;
   workspace?: string;
+  alreadyLocked?: boolean;
 };
 
 /**
@@ -44,7 +45,9 @@ export async function runContentJob(
 ): Promise<ContentJobResult> {
   const runner = deps.runner ?? defaultAgentRunner;
   const workspace = deps.workspace ?? process.cwd();
-  await acquireContentJobLock(workspace);
+  if (!deps.alreadyLocked) {
+    await acquireContentJobLock(workspace);
+  }
   try {
     await assertAgentReady(runner, workspace);
     const workDir = resolve(workspace, args.workDir);
@@ -74,6 +77,8 @@ export async function runContentJob(
       imported,
     };
   } finally {
-    await releaseContentJobLock(workspace);
+    if (!deps.alreadyLocked) {
+      await releaseContentJobLock(workspace);
+    }
   }
 }

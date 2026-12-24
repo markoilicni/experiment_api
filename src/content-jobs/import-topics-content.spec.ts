@@ -50,7 +50,10 @@ describe('prepareImportedTopicContent', () => {
       { name: 'css-box-model-1.svg', alt: 'Box model' },
     ]);
     expect(
-      await readFile(join(cwd, 'assets', 'topics', 'css-box-model-1.svg'), 'utf8'),
+      await readFile(
+        join(cwd, 'assets', 'topics', 'css-box-model-1.svg'),
+        'utf8',
+      ),
     ).toBe(SVG);
   });
 

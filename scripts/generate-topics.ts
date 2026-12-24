@@ -1,5 +1,5 @@
-import { parseGenerateTopicsArgs } from './generate-topics-args.js';
-import { generateTopics } from './generate-topics-run.js';
+import { parseGenerateTopicsArgs } from '../src/content-jobs/generate-topics-args.js';
+import { generateTopics } from '../src/content-jobs/generate-topics-run.js';
 
 /**
  * CLI entry: fill a pending topic batch with the local agent.
