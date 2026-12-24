@@ -24,7 +24,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "prisma db seed",
     "import:topics": "tsx scripts/import-topics.ts",
-    "export:topics": "tsx scripts/export-topics.ts"
+    "export:topics": "tsx scripts/export-topics.ts",
+    "generate:topics": "tsx scripts/generate-topics.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

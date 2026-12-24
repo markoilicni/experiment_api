@@ -8,6 +8,7 @@ Documented shape for `Topic.content` (Prisma `Json?`). Runtime validation in `To
 | [example.json](./example.json) | Filled example (Closures) |
 | [prompt-single-topic.md](./prompt-single-topic.md) | LLM API template for one topic |
 | [prompt-batch-topics.md](./prompt-batch-topics.md) | Approach 3 agent template for a topic list |
+| [prompt-cli-fill.md](./prompt-cli-fill.md) | Local `generate:topics` agent instructions |
 
 ## Fields
 
