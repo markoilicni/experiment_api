@@ -1,6 +1,6 @@
 # Generate topic content with the local agent CLI
 
-[Pull request #73](https://github.com/markoilicni/experiment_api/pull/73)
+[Pull request #77](https://github.com/markoilicni/experiment_api/pull/77)
 
 ## Summary
 
