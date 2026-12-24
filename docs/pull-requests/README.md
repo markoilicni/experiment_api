@@ -40,3 +40,4 @@ Each merged pull request keeps its description here, in `docs/pull-requests/`. T
 | [#70](https://github.com/markoilicni/experiment_api/pull/70) | [Allow HTML and JavaScript inside Markdown code](0070-allow-fenced-html.md) |
 | [#72](https://github.com/markoilicni/experiment_api/pull/72) | [Export topics that need content into JSON](0072-export-pending-topics.md) |
 | [#77](https://github.com/markoilicni/experiment_api/pull/77) | [Generate topic content with the local agent CLI](0077-generate-topics.md) |
+| [#78](https://github.com/markoilicni/experiment_api/pull/78) | [Import filled topic content JSON into the database](0078-import-topic-content.md) |

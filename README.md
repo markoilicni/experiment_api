@@ -61,4 +61,14 @@ npm run generate:topics -- --limit=5 --model=auto ../topics-pending.json ../topi
 
 The command takes the first N rows from the export JSON (default 10, max 20) and asks the agent to write `filled.json`, `progress.json`, and any teaching SVG files into the output directory. It does not write the database. Agent instructions live in `docs/topic-content/prompt-cli-fill.md`. Missing `agent`, a logged-out session, or invalid `filled.json` exits non-zero.
 
+## Import topic content
+
+The API server does not need to be running. Run from this package so Prisma can read `.env` and images land in `assets/topics/`.
+
+```bash
+npm run import:topic-content -- ../topics-filled
+```
+
+The command reads `filled.json` from that directory, finds each topic by `id`, copies local Markdown images to stored `{slug}-{n}` names, writes `content`, and clears `needsContentUpdate` and `contentUpdateNote`. Invalid or missing rows are skipped and listed. The command exits non-zero if any row was skipped.
+
 Architecture notes: see `../docs/architecture-decisions-webservice.md`.
