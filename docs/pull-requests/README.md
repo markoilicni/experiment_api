@@ -37,3 +37,4 @@ Each merged pull request keeps its description here, in `docs/pull-requests/`. T
 | [#65](https://github.com/markoilicni/experiment_api/pull/65) | [Secure Topic.content validation on create/PATCH](0065-topic-content-validation.md) |
 | [#66](https://github.com/markoilicni/experiment_api/pull/66) | [Harden topic SVG upload scan and serve headers](0066-svg-upload-hardening.md) |
 | [#68](https://github.com/markoilicni/experiment_api/pull/68) | [Import topics and store Markdown image names](0068-topic-import-cli.md) |
+| [#69](https://github.com/markoilicni/experiment_api/pull/69) | [Allow HTML and JavaScript inside Markdown code](0069-allow-fenced-html.md) |

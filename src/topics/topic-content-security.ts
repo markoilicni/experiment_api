@@ -40,11 +40,134 @@ export type TopicContentPayload = {
 };
 
 /**
- * True when the string contains a raw HTML tag-like sequence.
- * @param value - Markdown or other stored text.
+ * True when markdown still contains HTML after closed code is removed.
+ * HTML inside a properly closed fence or inline span is allowed.
+ * Unclosed fences or spans stay in the scan and are rejected when they
+ * contain tag-like markup.
+ * @param value - Markdown lesson body.
  */
 export function containsRawHtml(value: string): boolean {
-  return RAW_HTML_PROBE.test(value);
+  return RAW_HTML_PROBE.test(stripClosedMarkdownCode(value));
+}
+
+/**
+ * Removes properly closed fenced blocks and inline code spans.
+ * Unclosed regions are left in place so the HTML probe can still see them.
+ * @param markdown - Lesson body.
+ */
+export function stripClosedMarkdownCode(markdown: string): string {
+  return stripClosedInlineCode(stripClosedFencedCode(markdown));
+}
+
+type FenceOpen = {
+  char: '`' | '~';
+  len: number;
+};
+
+function stripClosedFencedCode(markdown: string): string {
+  const lines = markdown.split('\n');
+  const kept: string[] = [];
+  let index = 0;
+
+  while (index < lines.length) {
+    const open = readFenceOpen(lines[index] ?? '');
+    if (!open) {
+      kept.push(lines[index] ?? '');
+      index += 1;
+      continue;
+    }
+
+    const closeAt = findFenceClose(lines, index + 1, open);
+    if (closeAt === -1) {
+      kept.push(...lines.slice(index));
+      break;
+    }
+    index = closeAt + 1;
+  }
+
+  return kept.join('\n');
+}
+
+function readFenceOpen(line: string): FenceOpen | null {
+  const match = /^( {0,3})(`{3,}|~{3,})(.*)$/.exec(line);
+  if (!match) {
+    return null;
+  }
+  const fence = match[2] ?? '';
+  const info = match[3] ?? '';
+  if (fence.startsWith('`') && info.includes('`')) {
+    return null;
+  }
+  return { char: fence.startsWith('`') ? '`' : '~', len: fence.length };
+}
+
+function findFenceClose(
+  lines: string[],
+  start: number,
+  open: FenceOpen,
+): number {
+  for (let index = start; index < lines.length; index += 1) {
+    if (isFenceClose(lines[index] ?? '', open)) {
+      return index;
+    }
+  }
+  return -1;
+}
+
+function isFenceClose(line: string, open: FenceOpen): boolean {
+  const match = /^( {0,3})(`{3,}|~{3,})[ \t]*$/.exec(line);
+  if (!match) {
+    return false;
+  }
+  const fence = match[2] ?? '';
+  return fence.startsWith(open.char) && fence.length >= open.len;
+}
+
+function stripClosedInlineCode(text: string): string {
+  let result = '';
+  let index = 0;
+
+  while (index < text.length) {
+    if (text[index] !== '`') {
+      result += text[index];
+      index += 1;
+      continue;
+    }
+
+    const openLen = countBackticks(text, index);
+    const closeAt = findInlineClose(text, index + openLen, openLen);
+    if (closeAt === -1) {
+      result += text.slice(index);
+      break;
+    }
+    index = closeAt + openLen;
+  }
+
+  return result;
+}
+
+function countBackticks(text: string, start: number): number {
+  let length = 0;
+  while (text[start + length] === '`') {
+    length += 1;
+  }
+  return length;
+}
+
+function findInlineClose(text: string, start: number, openLen: number): number {
+  let index = start;
+  while (index < text.length) {
+    if (text[index] !== '`') {
+      index += 1;
+      continue;
+    }
+    const length = countBackticks(text, index);
+    if (length === openLen) {
+      return index;
+    }
+    index += length;
+  }
+  return -1;
 }
 
 /**
@@ -183,7 +306,9 @@ export function assertTopicContentIntegrity(
   topicSlug: string,
 ): void {
   if (containsRawHtml(content.markdown)) {
-    throw new BadRequestException('markdown must not contain raw HTML');
+    throw new BadRequestException(
+      'markdown must not contain raw HTML outside closed code',
+    );
   }
 
   for (const resource of content.resources) {

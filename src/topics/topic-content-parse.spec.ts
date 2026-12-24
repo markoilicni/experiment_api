@@ -26,6 +26,24 @@ describe('parseTopicContentPayload', () => {
     ).toThrow(/unknown keys/);
   });
 
+  it('accepts HTML inside closed Markdown code', () => {
+    expect(
+      parseTopicContentPayload({
+        ...valid,
+        markdown: '## Overview\n```html\n<div>Box</div>\n```',
+      }).markdown,
+    ).toContain('<div>Box</div>');
+  });
+
+  it('rejects raw HTML outside closed Markdown code', () => {
+    expect(() =>
+      parseTopicContentPayload({
+        ...valid,
+        markdown: '## Overview\n<div>Box</div>',
+      }),
+    ).toThrow(/raw HTML/);
+  });
+
   it('rejects a non-https resource URL', () => {
     expect(() =>
       parseTopicContentPayload({

@@ -29,6 +29,29 @@ describe('topic content security helpers', () => {
     expect(isHttpsUrl('javascript:alert(1)')).toBe(false);
   });
 
+  it('allows HTML and JavaScript inside closed Markdown code', () => {
+    expect(
+      containsRawHtml('## Overview\n```html\n<div>Save</div>\n```'),
+    ).toBe(false);
+    expect(
+      containsRawHtml(
+        '## Overview\n```javascript\nnode.innerHTML = "<script>alert(1)</script>";\n```',
+      ),
+    ).toBe(false);
+    expect(containsRawHtml('Use `<div>` for a box.')).toBe(false);
+    expect(containsRawHtml('~~~html\n<script>alert(1)</script>\n~~~')).toBe(
+      false,
+    );
+  });
+
+  it('rejects HTML outside closed Markdown code', () => {
+    expect(containsRawHtml('## Overview\n<div>Save</div>')).toBe(true);
+    expect(
+      containsRawHtml('## Overview\n```html\n<div>Save</div>\n<p>after'),
+    ).toBe(true);
+    expect(containsRawHtml('Use `<div> for a box.')).toBe(true);
+  });
+
   it('reads a markdown destination without the optional title', () => {
     expect(
       markdownDestination('/api/v1/assets/topics/closures-1.png "x"'),

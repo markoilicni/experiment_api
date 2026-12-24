@@ -24,6 +24,14 @@ describe('TopicContentDto', () => {
     expect(errors).toHaveLength(0);
   });
 
+  it('accepts HTML inside a closed Markdown fence', async () => {
+    const errors = await validateContent({
+      ...valid,
+      markdown: '## Overview\n```html\n<button>Save</button>\n```',
+    });
+    expect(errors).toHaveLength(0);
+  });
+
   it.each([
     ['oversized markdown', { markdown: 'x'.repeat(100_001) }, 'markdown'],
     [

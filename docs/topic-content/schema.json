@@ -16,7 +16,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 100000,
-      "description": "GitHub-flavored Markdown lesson. Must start with ## Overview, include at least one section heading, then ## Key takeaways and ## Common misconceptions. Code examples are fenced blocks inside this field. Do not include a Resources section. Raw HTML is rejected. Stored image embeds use the {slug}-{n} file name; GET rewrites them to the public API asset URL."
+      "description": "GitHub-flavored Markdown lesson. Must start with ## Overview, include at least one section heading, then ## Key takeaways and ## Common misconceptions. Code examples are fenced blocks inside this field. Do not include a Resources section. Raw HTML is rejected unless it is inside closed Markdown code. Stored image embeds use the {slug}-{n} file name; GET rewrites them to the public API asset URL."
     },
     "resources": {
       "type": "array",
